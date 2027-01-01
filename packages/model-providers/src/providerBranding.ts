@@ -206,6 +206,7 @@ const PROVIDER_LOGO_KIND_BY_ID: Readonly<Record<string, ProviderLogoKind>> = {
   "baseten": "baseten",
   "cerebras": "cerebras",
   "fireworks": "fireworks",
+  "fireworks-nexus": "fireworks",
   "groq": "groq",
   "huggingface": "huggingface",
   "nvidia": "nvidia",

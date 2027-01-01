@@ -1,5 +1,5 @@
 import { windowsTempStartup } from './windowsTempStartup.js';
-import './personalBuildMonitor.js';
+import { personalMonitorEnvironment } from './personalBuildMonitor.js';
 import { configureWindowsDirectoryPin } from './utils/pinnedDirectory.js';
 import { configureWindowsAtomicRename } from './windowsAtomicRename.js';
 import './personalLaunchCwd.js';
@@ -590,6 +590,7 @@ async function startDesktop(): Promise<void> {
     const keychainMarkerPath = path.join(devFlags.userDataDirOverride, KEYCHAIN_IDENTITY_MARKER_FILE);
     const keychainDecision = resolveDevKeychainDecision({
       isPackaged: app.isPackaged,
+      personalBuild: !!personalMonitorEnvironment,
       isolated: devFlags.isolated && devFlags.isolatedDirIsEpochDerived,
       hasDirOverride: true,
       io: createKeychainMarkerIo({

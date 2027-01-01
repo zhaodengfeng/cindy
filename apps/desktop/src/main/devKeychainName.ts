@@ -69,12 +69,14 @@ function interpretMarker(
 export function resolveDevKeychainDecision(input: {
   isPackaged: boolean;
   isolated: boolean;
+  personalBuild?: boolean;
   hasDirOverride: boolean;
   io: KeychainIdentityIo;
 }): DevKeychainDecision {
   if (input.isPackaged || !input.hasDirOverride) return { kind: 'keep-default' };
-  const devName = BRAND_IDENTITY.executableNameByRegion.dev;
-  const defaultName = BRAND_IDENTITY.executableName;
+  const personal = input.isolated && input.personalBuild === true;
+  const devName = personal ? 'CindyZ' : BRAND_IDENTITY.executableNameByRegion.dev;
+  const defaultName = personal ? devName : BRAND_IDENTITY.executableName;
   const claimName = input.isolated ? devName : defaultName;
   const decisionFor = (name: string): DevKeychainDecision =>
     name === devName ? { kind: 'rename', appName: devName } : { kind: 'keep-default' };
@@ -84,6 +86,7 @@ export function resolveDevKeychainDecision(input: {
 
   if (input.io.profileHasData()) {
     const recheck = interpretMarker(input.io.readMarker(), devName, defaultName, input.io);
+    if (!recheck && personal) return { kind: 'abort', reason: '个人版已有数据但缺少钥匙串身份标记' };
     return recheck ?? { kind: 'keep-default' };
   }
 

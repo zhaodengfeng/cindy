@@ -25,6 +25,28 @@ function io(overrides: Partial<KeychainIdentityIo>): KeychainIdentityIo {
 const base = { isPackaged: false, isolated: true, hasDirOverride: true };
 
 describe('resolveDevKeychainDecision', () => {
+  it('uses a separate keychain only for the isolated personal build', () => {
+    const profile = { ...base, personalBuild: true };
+    const claimMarker = vi.fn(() => 'claimed' as const);
+    const expected = { kind: 'rename', appName: 'CindyZ' };
+    expect(resolveDevKeychainDecision({ ...profile, io: io({ claimMarker }) })).toEqual(expected);
+    expect(claimMarker).toHaveBeenCalledWith('CindyZ');
+    const saved = io({ readMarker: () => ({ kind: 'present', value: 'CindyZ\n' }) });
+    expect(resolveDevKeychainDecision({ ...profile, io: saved })).toEqual(expected);
+    expect(resolveDevKeychainDecision({ ...base, io: saved }).kind).toBe('abort');
+    expect(resolveDevKeychainDecision({ ...profile, isolated: false, io: io({}) }).kind).toBe('keep-default');
+    expect(resolveDevKeychainDecision({ ...profile, isPackaged: true, io: io({}) }).kind).toBe('keep-default');
+  });
+
+  it('does not reuse an existing developer or official keychain for the personal profile', () => {
+    const profile = { ...base, personalBuild: true };
+    const markers: KeychainMarkerRead[] = [ABSENT, DEV, { kind: 'present', value: 'Cindy\n' }];
+    for (const marker of markers) {
+      const existing = io({ readMarker: () => marker, profileHasData: () => true });
+      expect(resolveDevKeychainDecision({ ...profile, io: existing }).kind).toBe('abort');
+    }
+  });
+
   it('有标记 = CindyDev → 跨重启粘住,不看目录内容', () => {
     expect(
       resolveDevKeychainDecision({

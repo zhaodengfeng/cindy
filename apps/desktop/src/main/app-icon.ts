@@ -21,9 +21,13 @@ export function applyDockIcon(
   if (settings.appIcon === 'default' && app.isPackaged && appliedIconPath === null) return;
   const dark = isDark ?? resolveAppThemeIsDark(nativeTheme.shouldUseDarkColors);
   const relativePath = dockIconPath(settings.appIcon, dark);
-  const iconPath = app.isPackaged
-    ? path.join(process.resourcesPath, relativePath)
-    : path.join(__dirname, '../../resources', relativePath);
+  const useCindyZ = settings.appIcon === 'default' && !app.isPackaged
+    && process.platform === 'darwin' && path.basename(process.execPath) === 'CindyZ';
+  const iconPath = useCindyZ
+    ? path.join(process.resourcesPath, 'CindyZ.png')
+    : app.isPackaged
+      ? path.join(process.resourcesPath, relativePath)
+      : path.join(__dirname, '../../resources', relativePath);
   if (iconPath === appliedIconPath) return;
   try {
     app.dock.setIcon(iconPath);

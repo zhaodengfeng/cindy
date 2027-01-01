@@ -96,7 +96,13 @@ it('selects a direct Messages endpoint for a Messages model and carries its cont
 });
 
 it('preserves the serialized bundled preset projection', () => {
-  expect(createHash('sha256').update(JSON.stringify(BUNDLED_CATALOG.presets)).digest('hex'))
+  const presets = BUNDLED_CATALOG.presets!;
+  const personal = presets.filter(preset => preset.id === 'fireworks-nexus');
+  expect(presets.findIndex(preset => preset.id === 'fireworks-nexus')).toBe(2);
+  expect(createHash('sha256').update(JSON.stringify(personal)).digest('hex'))
+    .toBe('91bfa3ccb08f402cd79e83f2545399d11024d023fd906c491edf6f3e54939630');
+  const upstream = presets.filter(preset => preset.id !== 'fireworks-nexus');
+  expect(createHash('sha256').update(JSON.stringify(upstream)).digest('hex'))
     .toBe('a286d896589b0a1ab0310acfb441f169113bb885dab3b1afcfdd6ce4709e30b8');
 });
 
