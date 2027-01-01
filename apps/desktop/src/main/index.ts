@@ -77,6 +77,8 @@ import { stripAnthropicEnvPreservingImportDirectory } from './provider-import/lo
 import { installInvokeCapture } from './device-link/invoke-registry.js';
 import { machineIdSync } from 'node-machine-id';
 import {
+  isCindyZRuntime,
+  matchesCindyZProfile,
   resolveDevCliFlags,
   shouldEnforcePassiveMigrationCompatibility,
 } from './devCliFlags.js';
@@ -573,6 +575,13 @@ async function startDesktop(): Promise<void> {
     envSchedulerPassive: process.env.XDT_SCHEDULER_PASSIVE,
     envEndpointsCdn: process.env.XDT_ENDPOINTS_CDN,
   });
+  if (isCindyZRuntime(process.resourcesPath) && (
+    app.isPackaged || !personalMonitorEnvironment?.assetDigest
+    || !matchesCindyZProfile(devFlags, process.argv, app.getPath('userData'), app.getPath('appData'))
+  )) {
+    stderr.write('[CindyZ] refused to open an unexpected profile or unmanaged launch.\n');
+    exit(1);
+  }
   if (devFlags.isolatedOnProductionProfile) {
     const targetDir = devFlags.userDataDirOverride ?? app.getPath('userData');
     stderr.write(

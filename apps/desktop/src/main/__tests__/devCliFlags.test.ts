@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 import {
+  isCindyZRuntime,
+  matchesCindyZProfile,
   isIsolatedIdentityOnProductionProfile,
   resolveDevCliFlags,
   resolveDevProfileKind,
@@ -39,6 +41,31 @@ const base = {
   envSchedulerPassive: undefined as string | undefined,
   envEndpointsCdn: undefined as string | undefined,
 };
+
+describe('CindyZ managed profile', () => {
+  const trial = ['--cindyz-trial', '--isolated=CindyZ', '--passive'];
+  const shared = ['--cindyz-primary', '--shared'];
+  const match = (argv: string[], env: Partial<typeof base> = {}) =>
+    matchesCindyZProfile(resolveDevCliFlags({ ...base, argv, ...env }), argv, base.defaultUserDataDir, base.appDataDir);
+
+  it('only recognizes the nested personal app', () => {
+    expect(isCindyZRuntime('/Applications/CindyZ.app/Contents/Helpers/CindyZ.app/Contents/Resources')).toBe(true);
+    expect(isCindyZRuntime('/Applications/Cindy.app/Contents/Resources')).toBe(false);
+    expect(isCindyZRuntime(undefined)).toBe(false);
+  });
+  it('requires modes and the actual profile to match', () => {
+    expect(match(trial)).toBe(true);
+    expect(match(trial, { envUserDataDirEpoch: '1', envUserDataDir: base.defaultUserDataDir + '-dev2-CindyZ' })).toBe(true);
+    expect(match(shared)).toBe(true);
+    expect(match([])).toBe(false);
+    expect(match([...shared, ...trial])).toBe(false);
+    expect(match(['--cindyz-trial', '--passive'])).toBe(false);
+    expect(match(trial, { envDeviceIdOverride: 'another-device' })).toBe(false);
+    expect(match(trial, { envUserDataDir: base.defaultUserDataDir })).toBe(false);
+    expect(match(shared, { envUserDataDir: '/AppData/elsewhere' })).toBe(false);
+    expect(match([...shared, '--passive'])).toBe(false);
+  });
+});
 
 describe('resolveDevCliFlags', () => {
   it('无参数无 env = 原行为(不覆写、不被动、不派生设备标识)', () => {

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { appIconArtwork } from '@cindy/maker-shared/app-icons';
 import type { AppearanceSettings } from '../shared/appearanceSettings.js';
+import { isCindyZRuntime } from './devCliFlags.js';
 import { readAppearanceSettings } from './appearance-settings-store.js';
 import { resolveAppThemeIsDark } from './resolved-app-theme.js';
 
@@ -22,7 +23,7 @@ export function applyDockIcon(
   const dark = isDark ?? resolveAppThemeIsDark(nativeTheme.shouldUseDarkColors);
   const relativePath = dockIconPath(settings.appIcon, dark);
   const useCindyZ = settings.appIcon === 'default' && !app.isPackaged
-    && process.platform === 'darwin' && path.basename(process.execPath) === 'CindyZ';
+    && isCindyZRuntime(process.resourcesPath);
   const iconPath = useCindyZ
     ? path.join(process.resourcesPath, 'CindyZ.png')
     : app.isPackaged

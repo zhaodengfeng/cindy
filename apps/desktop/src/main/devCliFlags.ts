@@ -91,6 +91,23 @@ export interface DevCliFlags {
   endpointsCdn: boolean;
 }
 
+export function isCindyZRuntime(resources: string | undefined): boolean {
+  return resources?.endsWith('/CindyZ.app/Contents/Helpers/CindyZ.app/Contents/Resources') === true;
+}
+
+export function matchesCindyZProfile(flags: DevCliFlags, argv: readonly string[], baseDir: string, appData: string): boolean {
+  const home = join(appData, 'Cindy');
+  const primary = argv.includes('--cindyz-primary');
+  if (primary === argv.includes('--cindyz-trial') || baseDir !== home) return false;
+  if (primary) {
+    return flags.profileKind === 'production-shared' && !flags.isolated && !flags.schedulerPassive
+      && !flags.userDataDirOverride && argv.includes('--shared');
+  }
+  return flags.profileKind === 'isolated-sandbox' && flags.isolated && flags.schedulerPassive
+    && flags.isolatedDirIsEpochDerived && flags.needsIsolatedDeviceId && flags.isolationName === 'CindyZ'
+    && flags.userDataDirOverride === home + '-dev2-CindyZ' && !argv.includes('--shared');
+}
+
 export function shouldRequestSingleInstanceLock(input: {
   isPackaged: boolean;
   schedulerPassive: boolean;

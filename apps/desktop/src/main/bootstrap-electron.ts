@@ -237,6 +237,7 @@ import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { assertCindyMakeEnabled } from './cindy-make/featureGate.js';
 import {
   shouldRequestSingleInstanceLock,
+  isCindyZRuntime,
   resolveSingleInstanceLockUserDataDir,
 } from './devCliFlags.js';
 import {
@@ -6385,7 +6386,10 @@ app.on('open-file', (event, filePath) => {
 });
 
 const deepLinkHandoffLog = createLogger('deepLink:handoff');
+// The managed personal build takes the same lock as the release for its actual profile.
+const exclusivePersonalProfile = !!personalMonitorEnvironment && isCindyZRuntime(process.resourcesPath);
 const shouldRequestLockForInstance =
+  exclusivePersonalProfile ||
   getCindyVersionLockScope() !== null ||
   shouldRequestSingleInstanceLock({
     isPackaged: app.isPackaged,
@@ -6393,7 +6397,7 @@ const shouldRequestLockForInstance =
   });
 const realUserDataDirForLock = resolveBusinessUserDataDir(app.getPath('userData'));
 const lockScopeDirForLock = authenticatedClientSingleton(realUserDataDirForLock, process.env) ?? (
-  getCindyVersionLockScope() === 'profile'
+  exclusivePersonalProfile || getCindyVersionLockScope() === 'profile'
     ? realUserDataDirForLock
     : getCindyVersionLockScope() === 'dev'
       ? path.join(realUserDataDirForLock, 'dev-single-instance-lock')
