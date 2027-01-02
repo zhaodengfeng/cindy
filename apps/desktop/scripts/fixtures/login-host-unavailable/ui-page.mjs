@@ -33,7 +33,15 @@ export default {
     await page.getByText(await ui.t('login.hostUnavailable.title'), { exact: true }).waitFor();
     assert.equal(await page.getByTestId('login-skip-entry').count(), 0);
     assert.equal(await page.getByTestId('login-local-mode').count(), 0);
-    assert.equal(await panel.getByRole('button').count(), 0);
+    const canRecover = ui.case !== 'host-profile-in-use-by-desktop';
+    const signIn = panel.getByTestId('login-host-recovery-sign-in');
+    assert.equal(await panel.getByRole('button').count(), canRecover ? 1 : 0);
+    assert.equal(await signIn.count(), canRecover ? 1 : 0);
+    if (canRecover) {
+      assert.equal(await signIn.isVisible(), true);
+      assert.equal(await signIn.isEnabled(), true);
+      assert.equal((await signIn.innerText()).trim(), await ui.t('login.signIn'));
+    }
     await ui.capture('panel', { locator: panel });
   },
 };
