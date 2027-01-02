@@ -6386,7 +6386,6 @@ app.on('open-file', (event, filePath) => {
 });
 
 const deepLinkHandoffLog = createLogger('deepLink:handoff');
-// The managed personal build takes the same lock as the release for its actual profile.
 const exclusivePersonalProfile = !!personalMonitorEnvironment && isCindyZRuntime(process.resourcesPath);
 const shouldRequestLockForInstance =
   exclusivePersonalProfile ||
