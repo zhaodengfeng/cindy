@@ -1,3 +1,4 @@
+import type { NexusUsageSnapshot } from '../../../shared/nexusUsage';
 import type { TFunction } from 'i18next';
 import { isCommandCodeProviderView, type CommandCodeUsageSnapshot } from '../../../shared/commandCodeUsage';
 import { COMMAND_CODE_WINDOW_LABELS } from '../status/usageCardModel';
@@ -250,9 +251,10 @@ export function pickerAccountWeeklyQuota(providerId: string, account: ModelPicke
 }
 
 export interface ProviderUsageSnapshots {
-  source: 'codex' | 'claude' | 'xai' | 'kimi' | 'opencode-go' | 'stepfun-plan' | 'mimo-token-plan' | 'copilot' | 'bailian-coding' | 'bailian-personal' | 'qianfan-personal' | 'zhipu-coding-plan' | 'command-code' | null;
+  source: 'codex' | 'claude' | 'xai' | 'kimi' | 'opencode-go' | 'fireworks-nexus' | 'stepfun-plan' | 'mimo-token-plan' | 'copilot' | 'bailian-coding' | 'bailian-personal' | 'qianfan-personal' | 'zhipu-coding-plan' | 'command-code' | null;
   bailianCoding?: BailianCodingUsageSnapshot | null;
   kimi?: KimiCodingUsageSnapshot | null;
+  nexus?: NexusUsageSnapshot | null;
   opencodeGo?: OpenCodeGoUsageSnapshot | null;
   stepFunPlan?: StepFunPlanUsageSnapshot | null;
   copilot?: CopilotUsageSnapshot | null;
@@ -357,7 +359,7 @@ export function useProviderUsageSnapshots(
       })
     : [], [provider, qianfanAgent, source]);
   const accountUsage = useProviderAccountUsage(
-    source === 'copilot' || source === 'kimi' || source === 'opencode-go' || source === 'stepfun-plan' || source === 'mimo-token-plan' ||
+    source === 'copilot' || source === 'kimi' || source === 'opencode-go' || (local && source === 'fireworks-nexus') || source === 'stepfun-plan' || source === 'mimo-token-plan' ||
       source === 'bailian-personal' || source === 'bailian-coding' || source === 'command-code' || readZhipuQuota ? provider : undefined,
     mixedPlanAgents[0] ?? mimoAgent ?? (pinCommandCode ? commandCodeAgents[0] : undefined),
     remoteDeviceId,
@@ -412,6 +414,8 @@ export function useProviderUsageSnapshots(
       && accountUsage.result.snapshot.kind === 'zhipu-coding-plan-quota' ? accountUsage.result.snapshot : null,
     commandCode: source === 'command-code' && commandCodeResult?.status === 'ready' && !commandCodeResult.stale
       && commandCodeResult.snapshot.kind === 'command-code-quota' ? commandCodeResult.snapshot : null,
+    nexus: local && source === 'fireworks-nexus' && accountUsage.result?.status === 'ready' && !accountUsage.result.stale
+      && accountUsage.result.snapshot.kind === 'fireworks-nexus-quota' ? accountUsage.result.snapshot : null,
     opencodeGo: source === 'opencode-go' && accountUsage.result?.status === 'ready' && !accountUsage.result.stale
       && accountUsage.result.snapshot.kind === 'opencode-go-quota' ? accountUsage.result.snapshot : null,
     codex,
@@ -427,7 +431,7 @@ export function useProviderWeeklyQuota(
   return useWeeklyQuotaFromSnapshots(useProviderUsageSnapshots(provider, scope));
 }
 
-export function useWeeklyQuotaFromSnapshots({ source, codex, claude, xai, kimi, opencodeGo, stepFunPlan, mimoTokenPlan, copilot, bailianPersonal, bailianCoding, zhipuCodingPlan, commandCode }: ProviderUsageSnapshots): ProviderWeeklyQuota | null {
+export function useWeeklyQuotaFromSnapshots({ source, codex, claude, xai, kimi, nexus, opencodeGo, stepFunPlan, mimoTokenPlan, copilot, bailianPersonal, bailianCoding, zhipuCodingPlan, commandCode }: ProviderUsageSnapshots): ProviderWeeklyQuota | null {
   const [nowMs, setNowMs] = useState(Date.now);
   useEffect(() => {
     if (!source) return;
@@ -514,9 +518,10 @@ export function useWeeklyQuotaFromSnapshots({ source, codex, claude, xai, kimi, 
     }
     return quota;
   }
-  if (source === 'opencode-go') {
+  if (source === 'opencode-go' || source === 'fireworks-nexus') {
+    const periods = source === 'fireworks-nexus' ? nexus : opencodeGo;
     const cycle = tightestCycleQuota(
-      (opencodeGo?.windows ?? [])
+      (periods?.windows ?? [])
         .filter(w => w.id !== 'rolling')
         .map(w => ({
           usedPercent: w.usedPercent,
@@ -525,7 +530,7 @@ export function useWeeklyQuotaFromSnapshots({ source, codex, claude, xai, kimi, 
         })),
       nowMs,
     );
-    const rollingWindow = opencodeGo?.windows.find(w => w.id === 'rolling');
+    const rollingWindow = periods?.windows.find(w => w.id === 'rolling');
     return combineWeeklyWithShortWindow(
       cycle,
       rollingWindow?.usedPercent,

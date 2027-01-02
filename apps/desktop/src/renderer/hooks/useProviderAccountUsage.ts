@@ -1,3 +1,4 @@
+import { isNexusProvider } from '../../shared/nexusUsage';
 import { isMiniMaxPlanProvider } from '../../shared/minimaxPlanUsage';
 import { isVercelGatewayProvider } from '../../shared/vercelGatewayUsage';
 import { localDeviceControl, useLocalControlEpoch } from '../features/device-link/localDeviceControl';
@@ -128,6 +129,7 @@ export function useProviderAccountUsage(
   const controlEpoch = useLocalControlEpoch(controlledRemote ? deviceId : null);
   const controlKey = controlledRemote ? controlEpoch : undefined;
   const bailian = !deviceId && !reader && (isBailianPersonalProviderView(provider, agent) || bailianCoding);
+  const nexus = !reader && !deviceId && provider?.connected === true && isNexusProvider(provider, agent);
   const structuredQuota = kimi || opencodeGo;
   const stepFun = !reader && !deviceId && isStepFunPlanProvider(provider, agent);
   const mimo = !reader && !deviceId && isMimoTokenPlanProviderView(provider, agent);
@@ -139,7 +141,7 @@ export function useProviderAccountUsage(
   const supported =
     !!provider && !provider.removed && !provider.suspended && (!structuredQuota || provider.connected) &&
     (!deviceId?.startsWith('share:')) &&
-    (copilot || structuredQuota
+    (nexus || copilot || structuredQuota
       || (!deviceId && provider.auth?.method !== 'oauth' && (bailian || qianfan || stepFun || mimo || minimax || vercel || deepSeek || isZhipuCodingPlanProviderView(provider) || (commandCode && provider.connected))));
   const queryIdentity = JSON.stringify([
     owner,
@@ -153,7 +155,7 @@ export function useProviderAccountUsage(
     ),
   ]);
   const identity = JSON.stringify([queryIdentity, revision]);
-  const reuseCached = supported && !sharedTaskGuest && !vercel;
+  const reuseCached = supported && !sharedTaskGuest && !vercel && !nexus;
   const currentQuery = useRef({ queryIdentity, supported, live, controlKey });
   currentQuery.current = { queryIdentity, supported, live, controlKey };
   const [state, setState] = useState<{
@@ -215,7 +217,7 @@ export function useProviderAccountUsage(
       try {
         const input = {
           providerId: provider.id,
-          forceRefresh: forceRefresh || live,
+          forceRefresh: forceRefresh || (live && !nexus),
           ...(agent ? { agent } : {}),
         };
         const parseResult = opencodeGo ? parseOpenCodeGoAccountUsageResult : parseKimiAccountUsageResult;
@@ -259,7 +261,7 @@ export function useProviderAccountUsage(
         }
         const controlCurrent = !control || (deviceId !== null && control.epoch(deviceId) === controlEpochAtRequest);
         if (!sharedRead?.invalidated && controlCurrent && id === requestId.current && isDataOwnerGenerationCurrent(owner)) {
-          if (next.status === 'ready' && !vercel) {
+          if (next.status === 'ready' && !vercel && !nexus) {
             providerUsageCache.set(queryIdentity, next, owner);
           } else if (next.status === 'unavailable' && (next.error === 'auth' || next.error === 'no-credentials')) {
             providerUsageCache.delete(queryIdentity, owner);
@@ -307,7 +309,7 @@ export function useProviderAccountUsage(
         }
       }
     },
-    [provider?.id, agent, identity, queryIdentity, revision, supported, deviceId, owner, opencodeGo, deepSeek, vercel, reuseCached, live, lifecycle, reader, fallbackAgents, sharedTaskGuest, controlledRemote],
+    [provider?.id, agent, identity, queryIdentity, revision, supported, deviceId, owner, nexus, opencodeGo, deepSeek, vercel, reuseCached, live, lifecycle, reader, fallbackAgents, sharedTaskGuest, controlledRemote],
   );
 
   useEffect(() => {
@@ -372,7 +374,7 @@ export function useProviderAccountUsage(
           void load(false, { background: true });
         }
       },
-      live ? 15_000 : REFRESH_INTERVAL_MS,
+      live && !nexus ? 15_000 : REFRESH_INTERVAL_MS,
       { immediate: true },
     );
     return () => {
@@ -381,7 +383,7 @@ export function useProviderAccountUsage(
       if (lifecycle.recovery === recovery) lifecycle.recovery = null;
       if (!live) requestId.current += 1;
     };
-  }, [supported, provider?.id, load, live, observing, refreshEpoch, lifecycle, sharedTaskGuest, controlledRemote, controlEpoch]);
+  }, [supported, provider?.id, load, live, nexus, observing, refreshEpoch, lifecycle, sharedTaskGuest, controlledRemote, controlEpoch]);
 
   return {
     supported: supported && active,

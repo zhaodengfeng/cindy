@@ -74,10 +74,10 @@ import {
 } from '../../shared/menubarQuota.js';
 
 export type MenubarHarness = 'claude-code' | 'codex' | 'pi' | 'acp';
-export type MenubarFamily = 'claude' | 'codex' | 'grok' | 'kimi' | 'opencode-go' | 'command-code' | 'stepfun-plan' | 'mimo-token-plan' | 'copilot' | 'qianfan-personal' | 'bailian-personal' | 'bailian-coding' | 'zhipu' | 'plugin' | 'shared';
+export type MenubarFamily = 'claude' | 'codex' | 'grok' | 'kimi' | 'fireworks-nexus' | 'opencode-go' | 'command-code' | 'stepfun-plan' | 'mimo-token-plan' | 'copilot' | 'qianfan-personal' | 'bailian-personal' | 'bailian-coding' | 'zhipu' | 'plugin' | 'shared';
 
 export function isDisplayOnlyQuota(family: MenubarFamily): boolean {
-  return family === 'qianfan-personal' || family === 'bailian-personal' || family === 'bailian-coding';
+  return family === 'fireworks-nexus' || family === 'qianfan-personal' || family === 'bailian-personal' || family === 'bailian-coding';
 }
 
 export interface MenubarWindowInput {
@@ -309,12 +309,13 @@ const POOL_ACCOUNT_LIMIT = 6;
 const POOL_MIN_MEMBERS = 3;
 const POOL_LISTED_LOW = 2;
 export const DAILY_SOFT_LIMIT_FACTOR = 4.5;
-const FAMILY_ORDER: Record<MenubarFamily, number> = { claude: 0, codex: 1, grok: 2, kimi: 3, 'opencode-go': 4, 'command-code': 5, 'stepfun-plan': 5, 'mimo-token-plan': 5, copilot: 5, 'qianfan-personal': 5, 'bailian-personal': 5, 'bailian-coding': 5, zhipu: 5, plugin: 6, shared: 7 };
+const FAMILY_ORDER: Record<MenubarFamily, number> = { claude: 0, codex: 1, grok: 2, kimi: 3, 'fireworks-nexus': 4, 'opencode-go': 4, 'command-code': 5, 'stepfun-plan': 5, 'mimo-token-plan': 5, copilot: 5, 'qianfan-personal': 5, 'bailian-personal': 5, 'bailian-coding': 5, zhipu: 5, plugin: 6, shared: 7 };
 const FAMILY_COLORS: Record<MenubarFamily, MenubarColor[]> = {
   claude: ['claude', 'claude2', 'claude3'],
   codex: ['codex', 'codex2'],
   grok: ['fill', 'fill2', 'fill3'],
   kimi: ['fill', 'fill2', 'fill3'],
+  'fireworks-nexus': ['fill', 'fill2'],
   'opencode-go': ['fill', 'fill2', 'fill3'],
   'command-code': ['fill', 'fill2', 'fill3'],
   'stepfun-plan': ['fill', 'fill2', 'fill3'],

@@ -28,6 +28,7 @@ import { capacityPlanLabel, type SubscriptionCapacityEstimate } from '@cindy/mak
 import type { MenubarColor, MenubarUsageScope, MenubarUsageScopeData } from '../../shared/menubarQuota.js';
 import { sessionProviderSource } from '../../shared/sessionProviderSource.js';
 import { isPluginEngineKind, pluginEngineKeyFromProviderId, pluginEngineProviderId, type PluginEngineView } from '../../shared/pluginEngines.js';
+import { isNexusProvider } from '../../shared/nexusUsage.js';
 import { providerUsageReaderSource, routingPlanReaders } from '../../shared/providerQuotaSource.js';
 import { isSubscriptionProvider, isUnusedDefaultAccount, type SubscriptionAccountUsage, type SubscriptionPoolView } from '../../shared/subscriptionAccounts.js';
 import { isGeneratedSubscriptionProviderName, pluginEngineContainerName } from '../../shared/subscriptionProviderName.js';
@@ -187,6 +188,10 @@ export async function collectMenubarInputs(deps: MenubarCollectDeps): Promise<Me
         }
         return accounts;
       }
+    }
+    if (isNexusProvider(provider, 'pi')) {
+      const result = await safe('fireworks-nexus:' + provider.id, async () => await deps.readPlanUsage?.(provider.id, 'pi') ?? null, null);
+      return nexusSource(provider, result, deps.nowMs);
     }
     const plans = await Promise.all(planReaders.flatMap(([family, read, project]) =>
       PROVIDER_ACCOUNT_USAGE_AGENTS.filter(agent => routingPlanReaders[family](provider, agent))
@@ -1299,6 +1304,20 @@ export function kimiSource(provider: ProviderView, result: ProviderAccountUsageR
       windowMinutes: kimiUsageWindowMinutes(w.id) ?? 0,
     })) ?? [],
     credits: null, creditsUnlimited: false, prepaidUsd: null, updatedAtMs: snapshot?.fetchedAt ?? null,
+  };
+}
+
+export function nexusSource(provider: ProviderView, result: ProviderAccountUsageResult | null, nowMs: number): MenubarSubscriptionInput {
+  const snapshot = result?.status === 'ready' && !result.stale && result.snapshot.kind === 'fireworks-nexus-quota' ? result.snapshot : null;
+  const windows = snapshot?.windows.filter(w => w.resetsAt === null || w.resetsAt > nowMs) ?? [];
+  return {
+    kind: 'subscription', id: provider.id, providerId: provider.id, family: 'fireworks-nexus',
+    logoSvg: familyLogo('fireworks-nexus'), brand: provider.name || 'Fireworks Nexus', account: null, plan: null,
+    windows: windows.map(w => ({
+      kind: w.id === 'rolling' ? 'session' : 'period', label: w.id, usedPercent: w.usedPercent,
+      resetsAtMs: w.resetsAt, windowMinutes: w.id === 'rolling' ? 300 : 0,
+    })),
+    credits: null, creditsUnlimited: false, prepaidUsd: null, updatedAtMs: windows.length ? snapshot!.fetchedAt : null,
   };
 }
 

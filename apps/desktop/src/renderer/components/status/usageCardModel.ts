@@ -1,3 +1,4 @@
+import { NEXUS_NAME, type NexusUsageSnapshot } from '../../../shared/nexusUsage';
 import type { MiniMaxPlanUsageSnapshot, MiniMaxPlanWindow } from '../../../shared/minimaxPlanUsage';
 import { currentCopilotUsage, type CopilotUsageSnapshot } from '../../../shared/copilotUsage';
 import { currentStepFunPlanBuckets, type StepFunPlanUsageSnapshot } from '../../../shared/stepFunPlanUsage';
@@ -482,7 +483,16 @@ export function buildKimiUsageCard(snapshot: KimiCodingUsageSnapshot | null, t: 
   };
 }
 
+export function buildNexusUsageCard(snapshot: NexusUsageSnapshot | null, t: TFunction, now = Date.now()): UsageCardAccount {
+  const windows = snapshot?.windows.filter(w => w.resetsAt === null || w.resetsAt > now);
+  return buildPeriodUsageCard(NEXUS_NAME, snapshot && { ...snapshot, windows: windows ?? [] }, t);
+}
+
 export function buildOpenCodeGoUsageCard(snapshot: OpenCodeGoUsageSnapshot | null, t: TFunction): UsageCardAccount {
+  return buildPeriodUsageCard('OpenCode Go', snapshot, t);
+}
+
+function buildPeriodUsageCard(title: string, snapshot: OpenCodeGoUsageSnapshot | NexusUsageSnapshot | null, t: TFunction): UsageCardAccount {
   const labels = {
     rolling: 'providerAccountUsage.kimi.limit_5h',
     weekly: 'providerAccountUsage.kimi.limit_7d',
@@ -496,7 +506,7 @@ export function buildOpenCodeGoUsageCard(snapshot: OpenCodeGoUsageSnapshot | nul
     paceWindowMinutes: window.id === 'rolling' ? 300 : window.id === 'weekly' ? 10_080 : undefined,
   })) ?? [];
   return {
-    title: 'OpenCode Go',
+    title,
     windows,
     updatedAt: snapshot?.fetchedAt,
     emptyText: windows.length ? undefined : t(snapshot ? 'quotaCard.noWindows' : 'quotaCard.waiting'),

@@ -170,7 +170,7 @@ function SourceUsageProvider({
   children: ReactNode;
 }) {
   const parent = useContext(UsageContext);
-  const { source, codex, claude, xai, kimi, opencodeGo, stepFunPlan, mimoTokenPlan, copilot, qianfanPersonal, bailianPersonal, bailianCoding } = useProviderUsageSnapshots(
+  const { source, codex, claude, xai, kimi, nexus, opencodeGo, stepFunPlan, mimoTokenPlan, copilot, qianfanPersonal, bailianPersonal, bailianCoding } = useProviderUsageSnapshots(
     provider,
     scope,
     { web: true, zhipuPerRuntime: true, readCommandCode: false },
@@ -187,14 +187,14 @@ function SourceUsageProvider({
       : [];
     if (!source && !qianfanAgents.length && claudeCodeQuota === undefined && codexQuota === undefined && piQuota === undefined) return parent;
     const next = new Map(parent);
-    next.set(usageKey, { source, codex, claude, xai, kimi, opencodeGo, stepFunPlan, mimoTokenPlan, copilot, qianfanPersonal, bailianPersonal, bailianCoding, zhipuByAgent,
+    next.set(usageKey, { source, codex, claude, xai, kimi, nexus, opencodeGo, stepFunPlan, mimoTokenPlan, copilot, qianfanPersonal, bailianPersonal, bailianCoding, zhipuByAgent,
       copilotAgents: PROVIDER_ACCOUNT_USAGE_AGENTS.filter(agent => isCopilotUsageProvider(provider, agent)),
       qianfanAgents,
       bailianPersonalAgents: local ? PROVIDER_ACCOUNT_USAGE_AGENTS.filter(agent => isBailianPersonalProviderView(provider, agent)) : [],
       commandCodeByRuntime: { 'claude-code': claudeCodeQuota, codex: codexQuota, pi: piQuota },
     });
     return next;
-  }, [parent, usageKey, source, codex, claude, xai, kimi, opencodeGo, stepFunPlan, mimoTokenPlan, copilot, qianfanPersonal, bailianPersonal, bailianCoding, zhipuByAgent, provider, local, claudeCodeQuota, codexQuota, piQuota]);
+  }, [parent, usageKey, source, codex, claude, xai, kimi, nexus, opencodeGo, stepFunPlan, mimoTokenPlan, copilot, qianfanPersonal, bailianPersonal, bailianCoding, zhipuByAgent, provider, local, claudeCodeQuota, codexQuota, piQuota]);
   return <UsageContext.Provider value={value}>{children}</UsageContext.Provider>;
 }
 
@@ -402,11 +402,11 @@ function modelSourceQuota(
     };
   }
   if (usage.source === 'zhipu-coding-plan') return zhipuPickerQuota(usage.zhipuCodingPlan);
-  if (usage.source === 'opencode-go')
+  if (usage.source === 'opencode-go' || usage.source === 'fireworks-nexus')
     return {
       plan: null,
       windows:
-        usage.opencodeGo?.windows.map((window) => ({
+        (usage.source === 'fireworks-nexus' ? usage.nexus : usage.opencodeGo)?.windows.map((window) => ({
           labelKey:
             window.id === 'rolling'
               ? 'providerAccountUsage.kimi.limit_5h'

@@ -1,3 +1,4 @@
+import { isNexusProvider } from '../../../shared/nexusUsage';
 import { isMiniMaxPlanProvider } from '../../../shared/minimaxPlanUsage';
 import { currentCopilotUsage, isCopilotUsageProvider } from '../../../shared/copilotUsage';
 import { isKimiCodingProviderView, kimiUsageWindowMinutes } from '../../../shared/kimiCodingUsage';
@@ -139,6 +140,7 @@ import {
   buildXaiUsageCard,
   buildZhipuUsageCard,
   buildKimiUsageCard,
+  buildNexusUsageCard,
   buildOpenCodeGoUsageCard,
   buildStepFunPlanUsageCard,
   buildMiniMaxPlanUsageCard,
@@ -895,7 +897,8 @@ export function TodaySpendChip({
   const usesZhipuCodingPlanForm =
     !usesCommandCodeForm && !usesStepFunPlanForm && !isAnyRemoteSession && Boolean(isZhipuCodingPlanProviderView(selectedQuotaProvider));
   const usesKimiCodingForm = !usesCommandCodeForm && !usesStepFunPlanForm && !remoteHostId && !accountUnreadable && isKimiCodingProviderView(selectedQuotaProvider);
-  const usesOpenCodeGoForm = !usesCommandCodeForm && !usesStepFunPlanForm && !remoteHostId && !accountUnreadable && isOpenCodeGoProviderView(selectedQuotaProvider);
+  const usesNexusForm = !isAnyRemoteSession && !!providerAccountAgent && isNexusProvider(selectedQuotaProvider, providerAccountAgent);
+  const usesPeriodQuotaForm = usesNexusForm || (!usesCommandCodeForm && !usesStepFunPlanForm && !remoteHostId && !accountUnreadable && isOpenCodeGoProviderView(selectedQuotaProvider));
   const usesBailianPersonalForm = !usesStepFunPlanForm && !isAnyRemoteSession && !!providerAccountAgent && isBailianPersonalProviderView(selectedQuotaProvider, providerAccountAgent);
   const usesBailianCodingForm = !usesStepFunPlanForm && !isAnyRemoteSession && !!providerAccountAgent && isBailianCodingProviderView(selectedQuotaProvider, providerAccountAgent);
   const usesMimoTokenPlanForm = !usesStepFunPlanForm && !isAnyRemoteSession && !!providerAccountAgent && Boolean(isMimoTokenPlanProviderView(selectedQuotaProvider, providerAccountAgent));
@@ -905,12 +908,12 @@ export function TodaySpendChip({
     && isMiniMaxPlanProvider(selectedQuotaProvider, providerAccountAgent);
   const usesQianfanPersonalForm = !isAnyRemoteSession && !!providerAccountAgent && isQianfanPersonalProviderView(selectedQuotaProvider, providerAccountAgent);
   const usesCopilotUsageForm = !isAnyRemoteSession && !!providerAccountAgent && isCopilotUsageProvider(selectedQuotaProvider, providerAccountAgent);
-  const usesExistingProviderAccountForm = usesQianfanPersonalForm || usesCopilotUsageForm || usesStepFunPlanForm || usesBailianPersonalForm || usesBailianCodingForm || usesMimoTokenPlanForm || usesVercelGatewayForm || usesDeepSeekAccountForm || usesZhipuCodingPlanForm || usesKimiCodingForm || usesOpenCodeGoForm;
+  const usesExistingProviderAccountForm = usesQianfanPersonalForm || usesCopilotUsageForm || usesStepFunPlanForm || usesBailianPersonalForm || usesBailianCodingForm || usesMimoTokenPlanForm || usesVercelGatewayForm || usesDeepSeekAccountForm || usesZhipuCodingPlanForm || usesKimiCodingForm || usesPeriodQuotaForm;
   const usesOtherProviderAccountForm = usesExistingProviderAccountForm || usesCommandCodeForm;
   const providerAccountUsage = useProviderAccountUsage(
     (usesOtherProviderAccountForm || canReadMiniMaxPlan) && providerAccountAgent ? selectedQuotaProvider : undefined,
     providerAccountAgent,
-    usesKimiCodingForm || usesOpenCodeGoForm ? accountDeviceId : null,
+    usesKimiCodingForm || (usesPeriodQuotaForm && !usesNexusForm) ? accountDeviceId : null,
   );
   const usesMiniMaxPlanForm = canReadMiniMaxPlan && providerAccountUsage.result?.status !== 'unsupported';
   const usesProviderAccountUsageForm = usesOtherProviderAccountForm || usesMiniMaxPlanForm;
@@ -1157,7 +1160,7 @@ export function TodaySpendChip({
         usesXaiQuotaForm ||
         isClaudeSubscription ||
         usesKimiCodingForm ||
-        usesOpenCodeGoForm ||
+        usesPeriodQuotaForm ||
         usesZhipuCodingPlanForm),
   });
   const [resetListOpen, setResetListOpen] = React.useState(false);
@@ -1395,7 +1398,7 @@ export function TodaySpendChip({
               ?? getProviderAccountUsageDashboardUrlView(selectedQuotaProvider, providerAccountAgent)
               ?? null
             : null;
-  const usageDashboardLabel: string | null = isDeviceLinkRemote
+  const usageDashboardLabel: string | null = usesNexusForm ? 'Nexus Home' : isDeviceLinkRemote
     ? null
     : usesXaiQuotaForm
       ? t('todaySpend.openXaiUsage')
@@ -1539,8 +1542,8 @@ export function TodaySpendChip({
           resetPending: false, level: quotaLevelFromUsed(w.usedPercent),
         };
       }) : [])
-    : usesOpenCodeGoForm
-    ? (providerAccountSnapshot?.kind === 'opencode-go-quota' && providerAccountUsage.result?.status === 'ready' && !providerAccountUsage.result.stale
+    : usesPeriodQuotaForm
+    ? ((providerAccountSnapshot?.kind === 'opencode-go-quota' || providerAccountSnapshot?.kind === 'fireworks-nexus-quota') && providerAccountUsage.result?.status === 'ready' && !providerAccountUsage.result.stale
       ? providerAccountSnapshot.windows.map(w => ({
         key: w.id,
         label: w.id === 'monthly'
@@ -1668,7 +1671,7 @@ export function TodaySpendChip({
       && !usesCommandCodeForm
       && !usesKimiCodingForm
       && !usesStepFunPlanForm
-      && !usesOpenCodeGoForm
+      && !usesPeriodQuotaForm
       && !usesBailianPersonalForm
       && !usesBailianCodingForm
       && !quotaPopoverOpen
@@ -1692,7 +1695,7 @@ export function TodaySpendChip({
     usesCommandCodeForm,
     usesKimiCodingForm,
     usesStepFunPlanForm,
-    usesOpenCodeGoForm,
+    usesPeriodQuotaForm,
     usesBailianPersonalForm,
     usesBailianCodingForm,
     quotaPopoverOpen,
@@ -1753,7 +1756,7 @@ export function TodaySpendChip({
   const deviceLinkRemoteFormResolved =
     !accountUnreadable &&
     (isDeviceLinkRemoteClaudeSubscription ||
-      usesOpenCodeGoForm ||
+      usesPeriodQuotaForm ||
       (isDeviceLinkRemote &&
         (hasCodexApiKey || usesCodexQuotaForm || usesXaiQuotaForm || isDeviceLinkRemoteGateway)));
   let apiKeyLabel: React.ReactNode = null;
@@ -1853,7 +1856,9 @@ export function TodaySpendChip({
         ? buildKimiUsageCard(providerAccountSnapshot?.kind === 'kimi-coding-quota' ? providerAccountSnapshot : null, t)
         : usesStepFunPlanForm
         ? buildStepFunPlanUsageCard(providerAccountSnapshot?.kind === 'stepfun-plan-quota' ? providerAccountSnapshot : null, t, formatterLocale, windowLabelNowMs)
-        : usesOpenCodeGoForm
+        : usesNexusForm
+        ? buildNexusUsageCard(providerAccountSnapshot?.kind === 'fireworks-nexus-quota' ? providerAccountSnapshot : null, t)
+        : usesPeriodQuotaForm
         ? buildOpenCodeGoUsageCard(providerAccountSnapshot?.kind === 'opencode-go-quota' ? providerAccountSnapshot : null, t)
         : usesVercelGatewayForm
         ? buildVercelGatewayUsageCard(
@@ -1886,10 +1891,10 @@ export function TodaySpendChip({
                   t,
                 )
               : buildClaudeUsageCard(claudeSubscriptionUsage, t);
-      if ((usesCopilotUsageForm || usesBailianCodingForm || usesBailianPersonalForm || usesMiniMaxPlanForm || usesMimoTokenPlanForm || usesVercelGatewayForm || usesKimiCodingForm || usesOpenCodeGoForm || usesStepFunPlanForm || usesCommandCodeForm) && providerAccountUsage.result?.status === 'ready' && providerAccountUsage.result.stale) account.notices = [{ text: t('providerAccountUsage.kimi.stale'), tone: 'warn' }];
+      if ((usesCopilotUsageForm || usesBailianCodingForm || usesBailianPersonalForm || usesMiniMaxPlanForm || usesMimoTokenPlanForm || usesVercelGatewayForm || usesKimiCodingForm || usesPeriodQuotaForm || usesStepFunPlanForm || usesCommandCodeForm) && providerAccountUsage.result?.status === 'ready' && providerAccountUsage.result.stale) account.notices = [{ text: t('providerAccountUsage.kimi.stale'), tone: 'warn' }];
       if (usesProviderAccountUsageForm && providerAccountUsage.result?.status === 'unavailable') {
         const error = providerAccountUsage.result.error;
-        account.emptyText = usesQianfanPersonalForm && (error === 'auth' || error === 'no-credentials' || error === 'updating')
+        account.emptyText = usesNexusForm ? t('quotaCard.noWindows') : usesQianfanPersonalForm && (error === 'auth' || error === 'no-credentials' || error === 'updating')
           ? t('providerAccountUsage.qianfan.connect')
           : usesBailianCodingForm && providerAccountUsage.result.error === 'bailian-confirmation-required'
           ? t('providerAccountUsage.bailianCodingNote')

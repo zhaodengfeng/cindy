@@ -81,6 +81,8 @@ function snapshot(s: Snapshot): Snapshot {
       weekly: s.weekly && fields(s.weekly, 'usedPercent', 'resetsAt') };
     case 'kimi-coding-quota': return { ...fields(s, 'kind', 'fetchedAt'),
       windows: s.windows.map(w => fields(w, 'id', 'usedPercent', 'resetsAt')) };
+    case 'fireworks-nexus-quota': return { ...fields(s, 'kind', 'fetchedAt'),
+      windows: s.windows.map(w => fields(w, 'id', 'limited', 'usedPercent', 'resetsAt')) };
     case 'opencode-go-quota': return { ...fields(s, 'kind', 'fetchedAt'),
       windows: s.windows.map(w => fields(w, 'id', 'limited', 'usedPercent', 'resetsAt')) };
     case 'command-code-quota': return { ...fields(s, 'kind', 'fetchedAt', 'planId', 'monthlyCredits', 'monthlyCreditsGranted'),

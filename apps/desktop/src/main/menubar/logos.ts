@@ -91,6 +91,7 @@ export function familyLogo(family: MenubarFamily): string {
   if (family === 'command-code') return providerLogo('command-code', 'Command Code');
   if (family === 'stepfun-plan') return providerLogo('stepfun-plan-cn', 'Step Plan');
   if (family === 'mimo-token-plan') return providerLogo('xiaomi-mimo-token-plan-cn', 'MiMo Token Plan');
+  if (family === 'fireworks-nexus') return providerLogo('fireworks-nexus', 'Fireworks Nexus');
   if (family === 'opencode-go') return providerLogo('opencode-go', 'OpenCode Go');
   if (family === 'plugin') return monogramLogo('P');
   return logoForKind('xai', 'Grok');

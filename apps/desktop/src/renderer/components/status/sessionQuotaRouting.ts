@@ -89,6 +89,7 @@ const KNOWN_PROVIDER_LABELS: Readonly<Record<string, string>> = {
   mimo: 'MiMo',
   'xiaomi-mimo-token-plan-cn': 'MiMo Token Plan',
   'command-code': 'Command Code',
+  'fireworks-nexus': 'Fireworks Nexus',
   'opencode-go': 'OpenCode Go',
   openrouter: 'OpenRouter',
   qwen: 'Qwen',

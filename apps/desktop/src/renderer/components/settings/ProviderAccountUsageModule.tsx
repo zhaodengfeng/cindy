@@ -1,3 +1,4 @@
+import { isNexusProvider } from '../../../shared/nexusUsage';
 import { isMiniMaxPlanProvider } from '../../../shared/minimaxPlanUsage';
 import { isVercelGatewayProvider } from '../../../shared/vercelGatewayUsage';
 import { isCopilotUsageProvider } from '../../../shared/copilotUsage';
@@ -24,12 +25,13 @@ import { isStepFunPlanProvider } from '../../../shared/stepFunPlanUsage';
 import { useProviderAccountUsage } from '../../hooks/useProviderAccountUsage';
 import { Button } from '../ui/button';
 import { QuotaHoverCard } from '../status/QuotaHoverCard';
-import { buildMiniMaxPlanUsageCard, buildCopilotUsageCard, buildBailianCodingUsageCard, buildBailianPersonalUsageCard, buildQianfanPersonalUsageCard, buildCommandCodeUsageCard, buildDeepSeekUsageCard, buildMimoTokenPlanUsageCard, buildZhipuUsageCard, buildKimiUsageCard, buildOpenCodeGoUsageCard, buildStepFunPlanUsageCard, buildVercelGatewayUsageCard } from '../status/usageCardModel';
+import { buildNexusUsageCard, buildMiniMaxPlanUsageCard, buildCopilotUsageCard, buildBailianCodingUsageCard, buildBailianPersonalUsageCard, buildQianfanPersonalUsageCard, buildCommandCodeUsageCard, buildDeepSeekUsageCard, buildMimoTokenPlanUsageCard, buildZhipuUsageCard, buildKimiUsageCard, buildOpenCodeGoUsageCard, buildStepFunPlanUsageCard, buildVercelGatewayUsageCard } from '../status/usageCardModel';
 import { useProvidersPageApi } from './providersPageApi';
 
 function selectUsageCard(provider: ProviderView | undefined, local: boolean, canConnectQianfan: boolean, agent?: AgentKind) {
   if (local && provider?.connected && !provider.suspended && !provider.removed && isCopilotUsageProvider(provider, agent)) return 'copilot';
   if (local && canConnectQianfan && isQianfanPersonalProviderView(provider, agent)) return 'qianfan';
+  if (local && isNexusProvider(provider, agent)) return 'nexus';
   if (local && isStepFunPlanProvider(provider, agent)) return 'stepFun';
   if (local && isBailianCodingProviderView(provider, agent)) return 'bailianCoding';
   if (local && isBailianPersonalProviderView(provider, agent)) return 'bailian';
@@ -57,6 +59,7 @@ const CARD_FOR_USAGE_KIND = {
   'mimo-token-plan-quota': 'mimo',
   'minimax-plan-quota': 'minimax',
   'kimi-coding-quota': 'kimi',
+  'fireworks-nexus-quota': 'nexus',
   'opencode-go-quota': 'opencodeGo',
   'command-code-quota': 'commandCode',
   'deepseek-balance': 'deepSeek',
@@ -92,6 +95,7 @@ function ProviderAccountUsageContent({ provider, reader, showProviderName = fals
   const mimo = card === 'mimo';
   const minimax = card === 'minimax';
   const kimi = card === 'kimi';
+  const nexus = card === 'nexus';
   const opencodeGo = card === 'opencodeGo';
   const commandCode = card === 'commandCode';
   const deepSeek = card === 'deepSeek';
@@ -172,6 +176,8 @@ function ProviderAccountUsageContent({ provider, reader, showProviderName = fals
     ? buildMiniMaxPlanUsageCard(snapshot?.kind === 'minimax-plan-quota' ? snapshot : null, t, Date.now())
     : kimi
     ? buildKimiUsageCard(snapshot?.kind === 'kimi-coding-quota' ? snapshot : null, t)
+    : nexus
+    ? buildNexusUsageCard(snapshot?.kind === 'fireworks-nexus-quota' ? snapshot : null, t)
     : opencodeGo
     ? buildOpenCodeGoUsageCard(snapshot?.kind === 'opencode-go-quota' ? snapshot : null, t)
     : stepFun
@@ -183,7 +189,7 @@ function ProviderAccountUsageContent({ provider, reader, showProviderName = fals
     : deepSeek
     ? buildDeepSeekUsageCard(snapshot?.kind === 'deepseek-balance' ? snapshot : null, t, locale)
     : buildZhipuUsageCard(snapshot?.kind === 'zhipu-coding-plan-quota' ? snapshot : null, t);
-  if (errorText && !snapshot) account.emptyText = errorText;
+  if (errorText && !snapshot) account.emptyText = nexus ? t('quotaCard.noWindows') : errorText;
   if (minimax && showProviderName && provider?.name) account.title = provider.name;
   if (!bailian && !kimi && usage.result?.status === 'ready' && usage.result.agent) {
     account.identity ??=
@@ -194,7 +200,7 @@ function ProviderAccountUsageContent({ provider, reader, showProviderName = fals
           : 'Pi';
   }
 
-  if ((copilot || bailian || bailianCoding || mimo || minimax || kimi || opencodeGo || commandCode || stepFun) && usage.result?.status === 'ready' && usage.result.stale) {
+  if ((copilot || bailian || bailianCoding || mimo || minimax || kimi || nexus || opencodeGo || commandCode || stepFun) && usage.result?.status === 'ready' && usage.result.stale) {
     account.notices = [{ text: t('providerAccountUsage.kimi.stale'), tone: 'warn' }];
   }
 
@@ -208,7 +214,7 @@ function ProviderAccountUsageContent({ provider, reader, showProviderName = fals
       <QuotaHoverCard
         variant="embedded"
         account={account}
-        dashboardLabel={minimax || vercel ? undefined : copilot ? t('providerAccountUsage.copilot.dashboard') : qianfan ? t('todaySpend.openProxyUsage') : bailian || bailianCoding ? t('providerAccountUsage.bailian.dashboard') : opencodeGo || commandCode ? undefined : mimo ? t('providerAccountUsage.mimo.usage') : kimi ? t('providerAccountUsage.kimi.usage') : stepFun ? 'Step Plan' : deepSeek ? t('providerAccountUsage.openDashboard') : t('providerAccountUsage.zhipuCodingPlan.usage')}
+        dashboardLabel={nexus ? 'Nexus Home' : minimax || vercel ? undefined : copilot ? t('providerAccountUsage.copilot.dashboard') : qianfan ? t('todaySpend.openProxyUsage') : bailian || bailianCoding ? t('providerAccountUsage.bailian.dashboard') : opencodeGo || commandCode ? undefined : mimo ? t('providerAccountUsage.mimo.usage') : kimi ? t('providerAccountUsage.kimi.usage') : stepFun ? 'Step Plan' : deepSeek ? t('providerAccountUsage.openDashboard') : t('providerAccountUsage.zhipuCodingPlan.usage')}
         onOpenDashboard={!minimax && !vercel && !opencodeGo && !commandCode && dashboardUrl ? () => void pageApi.openExternal(dashboardUrl) : undefined}
       >
         {qianfan && <div className="flex flex-wrap items-center gap-2 px-4 pb-2">
@@ -255,7 +261,7 @@ function ProviderAccountUsageContent({ provider, reader, showProviderName = fals
             </div>
           </div>
         )}
-        {(mimo || ((minimax || copilot) && (usage.result?.status === 'unavailable' || (usage.result?.status === 'ready' && usage.result.stale))) || kimi || opencodeGo || commandCode || stepFun) && <div className="px-4 pb-2"><Button variant="secondary" tone="quiet" size="sm" disabled={usage.busy} onClick={usage.refresh}>{t('providerAccountUsage.kimi.refresh')}</Button></div>}
+        {(mimo || ((minimax || copilot) && (usage.result?.status === 'unavailable' || (usage.result?.status === 'ready' && usage.result.stale))) || kimi || nexus || opencodeGo || commandCode || stepFun) && <div className="px-4 pb-2"><Button variant="secondary" tone="quiet" size="sm" disabled={usage.busy} onClick={usage.refresh}>{t('providerAccountUsage.kimi.refresh')}</Button></div>}
         {bailianCoding && <div className="flex flex-wrap items-center gap-2 px-4 pb-2">
           <p className="w-full text-xs text-muted-foreground">{t('providerAccountUsage.bailianCodingNote')}</p>
           {codingBinding?.state === 'pending'

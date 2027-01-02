@@ -7,7 +7,7 @@ import {
   setAccountUsageProviderReader, setBailianPersonalUsageAdapter, setQianfanPersonalUsageAdapter,
 } from '../../maker-host/provider-account-usage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { providerPresetOAuth, remoteProviderDisableKey } from '@cindy/model-providers';
+import { BUNDLED_CATALOG, buildUserProvider, providerPresetOAuthRuntimes, providerPresetOAuth, remoteProviderDisableKey } from '@cindy/model-providers';
 const disabled = vi.hoisted(() => ({ providers: {} as Record<string, boolean> }));
 vi.mock('../../maker-host/model-disable-store.js', () => ({ readModelDisableOverrides: () => ({ disabledProviders: disabled.providers }) }));
 beforeEach(() => { disabled.providers = {}; });
@@ -244,6 +244,36 @@ describe('collectMenubarInputs', () => {
       t: createMenubarTranslate(locale, raw),
     });
   }
+
+  it('projects both Nexus readings for Pi without providing a routing decision', async () => {
+    const preset = BUNDLED_CATALOG.presets!.find(p => p.id === 'fireworks-nexus')!;
+    const source = provider(buildUserProvider({
+      id: 'nexus-local', name: 'Fireworks Nexus', auth: { method: 'oauth', oauth: providerPresetOAuth(preset.id)! },
+      runtimes: providerPresetOAuthRuntimes(preset),
+    }, BUNDLED_CATALOG));
+    const readPlanUsage = vi.fn(async (): Promise<ProviderAccountUsageResult> => ({
+      status: 'ready', stale: false, agent: 'pi', snapshot: {
+        kind: 'fireworks-nexus-quota', fetchedAt: NOW,
+        windows: [
+          { id: 'rolling', limited: false, usedPercent: 18, resetsAt: NOW + 120_000 },
+          { id: 'monthly', limited: false, usedPercent: 37, resetsAt: NOW + 1_000_000 },
+        ],
+      },
+    }));
+    const inputs = deps({ listProviders: async () => [source], readPlanUsage });
+    const collected = await collectMenubarInputs(inputs);
+    expect(readPlanUsage.mock.calls).toEqual([[source.id, 'pi']]);
+    expect(collected.routing?.subscriptions.some(row => row.id === source.id)).toBe(false);
+    expect(collected.sources).toContainEqual(expect.objectContaining({
+      family: 'fireworks-nexus', windows: [
+        expect.objectContaining({ kind: 'session', usedPercent: 18, windowMinutes: 300 }),
+        expect.objectContaining({ kind: 'period', usedPercent: 37 }),
+      ],
+    }));
+    const view = await panel(inputs, 'en', collected);
+    expect(view.sources.find(row => row.id === source.id)?.value).toBe('63');
+    expect(JSON.stringify(view.details[source.id])).toContain('82');
+  });
 
   it('leads the 30-day card with tokens and shows recorded spend only when actual spend exists', async () => {
     const input = usage([]);

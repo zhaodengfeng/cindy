@@ -1,6 +1,6 @@
 import * as http from 'node:http';
 import * as crypto from 'node:crypto';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { oauthAppName, prepareOAuthReturn, protectOAuthResponse } from '../personalOAuthReturn.js';
 
 import { GHOST_OAUTH_RESERVED_AUTHORIZE_PARAMS, ghostNetworkHostMatches } from '../../shared/ghost.js';
 import {
@@ -401,7 +401,8 @@ async function runGhostOauthFlow(
     warn: message => opts.logger!.warn(message),
   } : opts.logger;
   const timeoutMs = opts.timeoutMs ?? FLOW_TIMEOUT_DEFAULT_MS;
-  const brandName = opts.brandName ?? BRAND_NAME;
+  if (!opts.remote) await prepareOAuthReturn();
+  const brandName = opts.brandName ?? oauthAppName();
 
   const usePkce = config.pkce !== false;
   const state = base64Url(crypto.randomBytes(32));
@@ -477,6 +478,7 @@ async function runGhostOauthFlow(
     };
     const corsAllowlist = ghostCallbackCorsAllowlist(config);
     server.on('request', (req, res) => {
+      protectOAuthResponse(res);
       if (opts.remote) { res.writeHead(404); res.end(); return; }
       const lang = pickOAuthResultPageLang(
         typeof req.headers['accept-language'] === 'string'

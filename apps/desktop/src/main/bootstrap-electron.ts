@@ -233,6 +233,8 @@ import os from 'node:os';
 import { pipeline } from 'node:stream/promises';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import windowStateKeeper from 'electron-window-state';
+import { configurePersonalOAuthWindow } from './personalOAuthReturn.js';
+import personalAvatar from '../renderer/assets/head-image-light.png?inline';
 import { DESKTOP_BRAND_NAME } from '../shared/desktopBrand.js';
 import { assertCindyMakeEnabled } from './cindy-make/featureGate.js';
 import {
@@ -6387,6 +6389,10 @@ app.on('open-file', (event, filePath) => {
 
 const deepLinkHandoffLog = createLogger('deepLink:handoff');
 const exclusivePersonalProfile = !!personalMonitorEnvironment && isCindyZRuntime(process.resourcesPath);
+if (exclusivePersonalProfile) {
+  configurePersonalOAuthWindow({ focus: focusMainWindow, avatar: personalAvatar });
+  app.once('will-quit', () => configurePersonalOAuthWindow());
+}
 const shouldRequestLockForInstance =
   exclusivePersonalProfile ||
   getCindyVersionLockScope() !== null ||

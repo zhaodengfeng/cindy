@@ -1,3 +1,4 @@
+import { oauthAppName } from '../../personalOAuthReturn.js';
 import type { GithubUserGrant } from '../../git-context/githubAppAuthorization.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -28,7 +29,7 @@ export async function beginGithubConnect(deps: ConnectDeps): Promise<{ url: stri
       const copy = getGhostOAuthResultCopy(lang);
       res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(renderOAuthResultPage({ htmlLang: OAUTH_RESULT_HTML_LANG[lang], variant: 'error',
-        title: copy.errorTitle, body: copy.errors['invalid-callback'].replace('{brand}', 'Cindy'), pageKind: 'ghost-oauth' }));
+        title: copy.errorTitle, body: copy.errors['invalid-callback'].replace('{brand}', oauthAppName()), pageKind: 'ghost-oauth' }));
     };
     if (closed || !deps.isCurrent()) { fail(410); return; }
     if (req.method !== 'GET' || req.headers.host !== host || req.headers.origin

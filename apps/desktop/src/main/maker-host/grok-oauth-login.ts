@@ -4,7 +4,7 @@ import { openManagementAuthorization, attachManagementAuthorization } from '../h
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from 'node:http';
 
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { oauthAppName, prepareOAuthReturn, protectOAuthResponse } from '../personalOAuthReturn.js';
 
 import {
   buildOAuthReturnAction,
@@ -330,6 +330,7 @@ class CallbackListener {
   }
 
   async start(): Promise<number> {
+    await prepareOAuthReturn();
     return new Promise((resolve, reject) => {
       this.server.once('error', (err: NodeJS.ErrnoException) =>
         reject(
@@ -357,6 +358,7 @@ class CallbackListener {
   }
 
   private onRequest(req: IncomingMessage, res: ServerResponse): void {
+    protectOAuthResponse(res);
     const cors = xaiCallbackCorsHeaders(
       typeof req.headers.origin === 'string' ? req.headers.origin : undefined,
     );
@@ -377,8 +379,8 @@ class CallbackListener {
         : undefined,
     );
     this.callbackLang = lang;
-    const copy = getProviderOAuthResultCopy(lang, 'xAI', BRAND_NAME);
-    const action = buildOAuthReturnAction(lang, 'xai-oauth', BRAND_NAME);
+    const copy = getProviderOAuthResultCopy(lang, 'xAI', oauthAppName());
+    const action = buildOAuthReturnAction(lang, 'xai-oauth', oauthAppName());
     const code = parsed.searchParams.get('code') ?? undefined;
     const state = parsed.searchParams.get('state') ?? undefined;
     const oauthError =
@@ -444,7 +446,7 @@ class CallbackListener {
     this.outcome = 'success';
     const held = this.pending;
     this.pending = [];
-    const copy = getProviderOAuthResultCopy(this.callbackLang, 'xAI', BRAND_NAME);
+    const copy = getProviderOAuthResultCopy(this.callbackLang, 'xAI', oauthAppName());
     for (const { res, cors } of held) {
       try {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...cors });
@@ -454,7 +456,7 @@ class CallbackListener {
             variant: 'success',
             title: copy.successTitle,
             body: copy.successBody,
-            action: buildOAuthReturnAction(this.callbackLang, 'xai-oauth', BRAND_NAME),
+            action: buildOAuthReturnAction(this.callbackLang, 'xai-oauth', oauthAppName()),
           }),
         );
       } catch {
@@ -468,7 +470,7 @@ class CallbackListener {
     this.pending = [];
     for (const { res, cors } of held) {
       try {
-        const copy = getProviderOAuthResultCopy(this.callbackLang, 'xAI', BRAND_NAME);
+        const copy = getProviderOAuthResultCopy(this.callbackLang, 'xAI', oauthAppName());
         res.writeHead(500, { 'content-type': 'text/html; charset=utf-8', ...cors });
         res.end(
           renderOAuthResultPage({
@@ -477,7 +479,7 @@ class CallbackListener {
             title: copy.errorTitle,
             body: copy.exchangeFailedBody,
             detail,
-            action: buildOAuthReturnAction(this.callbackLang, 'xai-oauth', BRAND_NAME),
+            action: buildOAuthReturnAction(this.callbackLang, 'xai-oauth', oauthAppName()),
           }),
         );
       } catch {

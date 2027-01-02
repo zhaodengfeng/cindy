@@ -1,3 +1,4 @@
+import { isNexusProvider } from '../../../shared/nexusUsage';
 import { useLiveQuotaForeground } from '@/hooks/useLiveQuotaForeground';
 import { useProviderAccountUsage } from '@/hooks/useProviderAccountUsage';
 import { isKimiCodingProviderView } from '../../../shared/kimiCodingUsage';
@@ -42,6 +43,7 @@ import {
 import { isXaiWeeklyUsageCurrent } from '../../../shared/xaiSubscriptionUsage';
 import { providerUsageReaderSource } from '../new-chat/useProviderWeeklyQuota';
 import {
+  buildNexusUsageCard,
   buildOpenCodeGoUsageCard,
   buildKimiUsageCard,
   buildClaudeUsageCard,
@@ -204,8 +206,9 @@ export function useDeviceProviderSubscriptionCard(
     return () => window.clearInterval(timer);
   }, [options.live, source, providerId, deviceId]);
   const { t } = useTranslation();
-  const opencodeGo = useProviderAccountUsage(
-    provider && isOpenCodeGoProviderView(provider) ? provider : undefined,
+  const nexus = !deviceId && isNexusProvider(provider);
+  const periodUsage = useProviderAccountUsage(
+    provider && (nexus || isOpenCodeGoProviderView(provider)) ? provider : undefined,
     undefined,
     deviceId,
     { live: options.live === true, active, refreshEpoch: epoch },
@@ -216,16 +219,15 @@ export function useDeviceProviderSubscriptionCard(
     deviceId,
     { live: options.live === true, active, refreshEpoch: epoch },
   );
-  if (opencodeGo.supported) {
-    const snapshot = opencodeGo.result?.status === 'ready' ? opencodeGo.result.snapshot : null;
-    const card = buildOpenCodeGoUsageCard(
-      snapshot?.kind === 'opencode-go-quota' ? snapshot : null,
-      t,
-    );
-    if (opencodeGo.result?.status === 'unavailable') {
-      card.emptyText = t(`providerAccountUsage.error.${opencodeGo.result.error}`);
+  if (periodUsage.supported) {
+    const snapshot = periodUsage.result?.status === 'ready' ? periodUsage.result.snapshot : null;
+    const card = nexus
+      ? buildNexusUsageCard(snapshot?.kind === 'fireworks-nexus-quota' ? snapshot : null, t)
+      : buildOpenCodeGoUsageCard(snapshot?.kind === 'opencode-go-quota' ? snapshot : null, t);
+    if (periodUsage.result?.status === 'unavailable') {
+      card.emptyText = nexus ? t('quotaCard.noWindows') : t(`providerAccountUsage.error.${periodUsage.result.error}`);
     }
-    if (opencodeGo.result?.status === 'ready' && opencodeGo.result.stale) {
+    if (periodUsage.result?.status === 'ready' && periodUsage.result.stale) {
       card.notices = [{ text: t('providerAccountUsage.kimi.stale'), tone: 'warn' }];
     }
     return card;

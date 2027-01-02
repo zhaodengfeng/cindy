@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { oauthAppName } from '../personalOAuthReturn.js';
 import { fetchWithSsrFGuard } from '@cindy/browser-control-runtime/ssrf-runtime';
 import {
   auth, discoverAuthorizationServerMetadata, discoverOAuthProtectedResourceMetadata,
@@ -154,7 +155,7 @@ export async function login(server: URL, ports: McpOAuth, challenge: ReturnType<
     let client: Grant['client'] | undefined;
     const provider: OAuthClientProvider = {
       redirectUrl, state: () => state,
-      clientMetadata: { client_name: 'Cindy', redirect_uris: [redirectUrl], token_endpoint_auth_method: 'none',
+      clientMetadata: { client_name: oauthAppName(), redirect_uris: [redirectUrl], token_endpoint_auth_method: 'none',
         grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] },
       discoveryState: () => ({ authorizationServerUrl: issuer, authorizationServerMetadata: metadata, resourceMetadata }),
       clientInformation: () => client,

@@ -12,6 +12,7 @@ import {
   MIMO_TOKEN_PLAN_DASHBOARD_URL,
   type MimoTokenPlanUsageSnapshot,
 } from './mimoTokenPlanUsage';
+import type { NexusUsageSnapshot } from './nexusUsage';
 import type { OpenCodeGoUsageSnapshot } from './opencodeGoUsage';
 
 import type { AgentKind, Provider } from '@cindy/model-providers';
@@ -55,6 +56,7 @@ export type ProviderAccountUsageSnapshot =
   | DeepSeekAccountUsageSnapshot
   | ZhipuCodingPlanQuotaSnapshot
   | KimiCodingUsageSnapshot
+  | NexusUsageSnapshot
   | OpenCodeGoUsageSnapshot
   | StepFunPlanUsageSnapshot
   | CommandCodeUsageSnapshot

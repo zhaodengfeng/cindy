@@ -1,3 +1,4 @@
+import { configurePersonalOAuthWindow } from '../../personalOAuthReturn.js';
 import { BUNDLED_CATALOG, buildUserProvider, githubCopilotOAuth, providerPresetOAuth, providerPresetOAuthRuntimes } from '@cindy/model-providers';
 import { createAnthropicCompatProxy } from '@cindy/anthropic-compat-proxy';
 import { once } from 'node:events';
@@ -673,6 +674,49 @@ describe('登录流与凭证落盘失败', () => {
     expect(readCachedGenericOAuthAccessToken(nexus.id, nexusOAuth)).toBeNull();
     await expect(readGenericOAuthAccessToken(nexus.id, nexusOAuth)).rejects.toThrow('provider_oauth_refresh_failed');
     expect(fetchCalls).toHaveLength(1);
+  });
+
+  it('returns the personal Nexus login to its own window once without exposing the grant', async () => {
+    const focus = vi.fn(() => true);
+    configurePersonalOAuthWindow({ focus, avatar: 'data:image/png;base64,AAAA' });
+    onTestFinished(() => configurePersonalOAuthWindow());
+    let callback: Promise<Response> | undefined;
+    let origin = '';
+    configureGenericOAuth({
+      openExternal: async url => {
+        const login = new URL(url);
+        expect(login.searchParams.get('host')).toBe('CindyZ');
+        const redirect = new URL(login.searchParams.get('redirect_uri')!);
+        origin = redirect.origin;
+        redirect.searchParams.set('state', login.searchParams.get('state')!);
+        redirect.searchParams.set('code', 'fixture-code-only');
+        callback = fetch(redirect, { headers: { 'accept-language': 'zh-CN' } });
+      },
+    });
+    fetchResponder = () => Response.json(nexusResponse);
+    expect(await runGenericOAuthLogin(nexus, nexusOAuth)).toEqual({ ok: true });
+    expect(storage.map.has(nexus.id)).toBe(true);
+    expect(JSON.parse(fetchCalls[0]!.body!).display_name).toBe('cindyz-nexus');
+    const page = await callback!;
+    expect(page.headers.get('cache-control')).toBe('no-store');
+    const html = await page.text();
+    expect(html).toContain('返回 CindyZ');
+    expect(html).toContain('data:image/png');
+    expect(html).not.toMatch(/cindy:\/\/|fixture-code-only|fw_test-only|CindyZZ/i);
+    const target = /<form method="post" action="([^"]+)"/.exec(html)![1]!;
+    expect(new URL(target).hostname).toBe('127.0.0.1');
+    const ticket = /name="ticket" value="([^"]+)"/.exec(html)![1]!;
+    const post = (from: string, token: string) => fetch(target, {
+      method: 'POST', headers: { Origin: from }, body: new URLSearchParams({ ticket: token }),
+    });
+    expect((await fetch(target)).status).toBe(404);
+    expect((await post('https://example.test', ticket)).status).toBe(404);
+    expect((await post(origin, 'x'.repeat(ticket.length))).status).toBe(404);
+    expect(focus).not.toHaveBeenCalled();
+    expect((await post(origin, ticket)).status).toBe(204);
+    expect((await post(origin, ticket)).status).toBe(404);
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(readCachedGenericOAuthAccessToken(nexus.id, nexusOAuth)).toBe(nexusResponse.api_key);
   });
 
   it('rejects an unrelated Nexus callback before exchange', async () => {

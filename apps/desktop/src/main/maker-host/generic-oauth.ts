@@ -8,7 +8,8 @@ import { isOpenRouterModelsUrl, type DiscoveredModel } from '@cindy/model-provid
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from 'node:http';
 
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { rememberNexusUser } from './nexusUsageCore.js';
+import { oauthAppName, prepareOAuthReturn, protectOAuthResponse } from '../personalOAuthReturn.js';
 import type { AgentKind, OAuthProviderDescriptor } from '@cindy/model-providers';
 
 import {
@@ -68,6 +69,7 @@ function credentialTiming(providerId: string, blob: OAuthTokenBlob): OAuthCreden
 }
 
 interface TokenResponse {
+  nexusUser?: string;
   access_token: string;
   refresh_token?: string;
   expires_in?: number;
@@ -421,6 +423,7 @@ class CallbackListener {
   }
 
   async start(fixedPort: number | undefined): Promise<void> {
+    await prepareOAuthReturn();
     return new Promise((resolve, reject) => {
       this.server.once('error', (err: NodeJS.ErrnoException) =>
         reject(
@@ -449,6 +452,7 @@ class CallbackListener {
   }
 
   private onRequest(req: IncomingMessage, res: ServerResponse): void {
+    protectOAuthResponse(res);
     const parsed = new URL(req.url || '', `http://127.0.0.1:${this.port}`);
     if (parsed.pathname !== '/callback') {
       res.writeHead(404);
@@ -461,8 +465,8 @@ class CallbackListener {
         : undefined,
     );
     this.callbackLang = lang;
-    const copy = getProviderOAuthResultCopy(lang, this.providerName, BRAND_NAME);
-    const action = buildOAuthReturnAction(lang, 'generic-oauth', BRAND_NAME);
+    const copy = getProviderOAuthResultCopy(lang, this.providerName, oauthAppName());
+    const action = buildOAuthReturnAction(lang, 'generic-oauth', oauthAppName());
     const code = parsed.searchParams.get('code') ?? undefined;
     const state = parsed.searchParams.get('state') ?? undefined;
     if (!code) {
@@ -505,14 +509,14 @@ class CallbackListener {
     if (!this.pendingRes) return;
     try {
       this.pendingRes.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      const copy = getProviderOAuthResultCopy(this.callbackLang, providerName, BRAND_NAME);
+      const copy = getProviderOAuthResultCopy(this.callbackLang, providerName, oauthAppName());
       this.pendingRes.end(
         renderOAuthResultPage({
           htmlLang: OAUTH_RESULT_HTML_LANG[this.callbackLang],
           variant: 'success',
           title: copy.successTitle,
           body: copy.successBody,
-          action: buildOAuthReturnAction(this.callbackLang, 'generic-oauth', BRAND_NAME),
+          action: buildOAuthReturnAction(this.callbackLang, 'generic-oauth', oauthAppName()),
         }),
       );
     } catch {
@@ -523,7 +527,7 @@ class CallbackListener {
   fail(detail?: string): void {
     if (!this.pendingRes) return;
     try {
-      const copy = getProviderOAuthResultCopy(this.callbackLang, this.providerName, BRAND_NAME);
+      const copy = getProviderOAuthResultCopy(this.callbackLang, this.providerName, oauthAppName());
       this.pendingRes.writeHead(500, { 'content-type': 'text/html; charset=utf-8' });
       this.pendingRes.end(
         renderOAuthResultPage({
@@ -532,7 +536,7 @@ class CallbackListener {
           title: copy.errorTitle,
           body: copy.exchangeFailedBody,
           detail,
-          action: buildOAuthReturnAction(this.callbackLang, 'generic-oauth', BRAND_NAME),
+          action: buildOAuthReturnAction(this.callbackLang, 'generic-oauth', oauthAppName()),
         }),
       );
     } catch {
@@ -543,7 +547,7 @@ class CallbackListener {
   close(): void {
     if (this.pendingRes) {
       try {
-        const copy = getProviderOAuthResultCopy(this.callbackLang, this.providerName, BRAND_NAME);
+        const copy = getProviderOAuthResultCopy(this.callbackLang, this.providerName, oauthAppName());
         this.pendingRes.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
         this.pendingRes.end(
           renderOAuthResultPage({
@@ -551,7 +555,7 @@ class CallbackListener {
             variant: 'error',
             title: copy.errorTitle,
             body: copy.exchangeFailedBody,
-            action: buildOAuthReturnAction(this.callbackLang, 'generic-oauth', BRAND_NAME),
+            action: buildOAuthReturnAction(this.callbackLang, 'generic-oauth', oauthAppName()),
           }),
         );
       } catch {
@@ -721,7 +725,7 @@ async function exchangeNexusCode(
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
       grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirectUri,
-      display_name: 'cindy-nexus',
+      display_name: oauthAppName().toLowerCase() + '-nexus',
     }),
   });
   if (!response.ok) throw new Error('nexus_token_exchange_failed');
@@ -733,11 +737,11 @@ async function exchangeNexusCode(
     throw new Error('nexus_token_invalid');
   }
   const expiry = payload.expire_time;
-  if (expiry === undefined) return { access_token: key };
+  if (expiry === undefined) return { access_token: key, nexusUser: payload.parent };
   const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/i;
   const expiresAt = typeof expiry === 'string' && timestamp.test(expiry) ? Date.parse(expiry) : NaN;
   if (!Number.isFinite(expiresAt) || expiresAt <= io.now()) throw new Error('nexus_expiry_invalid');
-  return { access_token: key, expires_at: expiresAt };
+  return { access_token: key, expires_at: expiresAt, nexusUser: payload.parent };
 }
 
 async function runGenericOAuthLogin(
@@ -785,7 +789,7 @@ async function runGenericOAuthLogin(
         authUrl.searchParams.set('redirect_uri', redirectUri);
         if (nexus) {
           authUrl.searchParams.set('client', oauth.clientId);
-          authUrl.searchParams.set('host', 'Cindy');
+          authUrl.searchParams.set('host', oauthAppName());
         } else {
           authUrl.searchParams.set('client_id', oauth.clientId);
           if (oauth.scopes) authUrl.searchParams.set('scope', oauth.scopes);
@@ -851,6 +855,7 @@ async function runGenericOAuthLogin(
       blobCache.set(provider.id, null);
       throw new Error('凭证写入本机安全存储失败,请检查系统钥匙串/加密服务后重试');
     }
+    if (nexus && tok.nexusUser) rememberNexusUser(tok.access_token, tok.nexusUser);
     const persistedRaw = JSON.stringify(persistedBlob);
     options?.onCredentialPersisted?.(() => {
       let currentRaw: string | null;

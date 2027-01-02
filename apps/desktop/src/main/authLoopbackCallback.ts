@@ -153,7 +153,7 @@ export function authLoopbackResultPageUrl(
 export function handleAuthLoopbackRequest(
   request: IncomingMessage,
   response: ServerResponse,
-  options: { state: string; authApiBaseUrl: string },
+  options: { state: string; authApiBaseUrl: string; localPage?: (result: AuthLoopbackResult) => string },
 ): AuthLoopbackResult | null {
   const result = request.method === 'GET'
     ? parseAuthLoopbackCallback(request.url, options.state)
@@ -161,6 +161,16 @@ export function handleAuthLoopbackRequest(
   if (!result) {
     response.writeHead(404, { Connection: 'close' }).end();
     return null;
+  }
+  if (options.localPage) {
+    response.writeHead('error' in result ? 400 : 200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Referrer-Policy': 'origin',
+      'Cache-Control': 'no-store',
+      'X-Frame-Options': 'DENY',
+      Connection: 'close',
+    }).end(options.localPage(result));
+    return 'error' in result && result.error === 'STATE_MISMATCH' ? null : result;
   }
   response.writeHead(302, {
     Location: authLoopbackResultPageUrl(options.authApiBaseUrl, result),

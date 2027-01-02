@@ -1,4 +1,4 @@
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { oauthAppName, oauthAvatar, personalOAuthActive, personalOAuthButton } from './personalOAuthReturn.js';
 import { resolveSystemLocale, type SupportedLocale } from '../shared/locale.js';
 import { DEEP_LINK_URL_PREFIX } from '../shared/deepLinkSchemes';
 import { LOGIN_CALLBACK_CHIBI } from './assets/loginCallbackAssets';
@@ -7,7 +7,7 @@ export type OAuthResultPageLang = Exclude<SupportedLocale, 'zh-CN'> | 'zh';
 
 export function getRemoteOAuthCallbackCopy(
   lang: OAuthResultPageLang,
-  brandName: string = BRAND_NAME,
+  brandName: string = oauthAppName(),
 ): { title: string; body: string } {
   return {
     zh: { title: '已收到授权回调', body: `请返回 ${brandName}，查看远程设备的授权结果。` },
@@ -152,7 +152,7 @@ export function buildOAuthReturnAction(
   brandName: string,
 ): { href: string; label: string } {
   return {
-    href: `${DEEP_LINK_URL_PREFIX}focus/${encodeURIComponent(source)}`,
+    href: personalOAuthActive() ? '' : `${DEEP_LINK_URL_PREFIX}focus/${encodeURIComponent(source)}`,
     label: returnLabel(lang, brandName),
   };
 }
@@ -556,6 +556,12 @@ updateCountdown();
 })();
 `;
 
+function actionMarkup(action: OAuthResultPageInput['action']): string {
+  if (!action) return '';
+  const label = escapeHtml(action.label);
+  return personalOAuthButton(label) ?? `<a class="cta" href="${escapeHtml(action.href)}">${label}</a>`;
+}
+
 function renderBrandLoginCallbackPage(
   input: OAuthResultPageInput,
   visual: OAuthResultVisualKind,
@@ -564,12 +570,7 @@ function renderBrandLoginCallbackPage(
   const title = escapeHtml(input.title);
   const body = escapeHtml(input.body);
   const detail = input.detail ? `<p class="detail">${escapeHtml(input.detail)}</p>` : '';
-  const action =
-    input.variant === 'success'
-      ? ''
-      : input.action
-        ? `<a class="cta" href="${escapeHtml(input.action.href)}">${escapeHtml(input.action.label)}</a>`
-        : '';
+  const action = isSuccess ? '' : actionMarkup(input.action);
   const themeAttr = input.theme ? ` data-theme="${input.theme}"` : '';
   const copyAttr = input.copyKind ? ` data-cindy-oauth-copy="${escapeHtml(input.copyKind)}"` : '';
   const layoutAttr = isSuccess ? ' data-cindy-oauth-layout="compact"' : '';
@@ -585,9 +586,10 @@ function renderBrandLoginCallbackPage(
 <html lang="${escapeHtml(input.htmlLang)}"${themeAttr}>
 <head>
 <meta charset="utf-8">
+${personalOAuthActive() ? "<script>history.replaceState(null,'',location.pathname)</script>" : ''}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${title} · ${escapeHtml(input.brandName ?? BRAND_NAME)}</title>
+<title>${title} · ${escapeHtml(input.brandName ?? oauthAppName())}</title>
 <style>
 :root{color-scheme:light;--page:#f2f2ed;--card:#fdfdf8;--card-border:rgba(0,0,0,.08);--title:rgba(0,0,0,.88);--body:rgba(0,0,0,.56);--detail:rgba(0,0,0,.44);--cta:#3c3f43;--cta-border:#3c3f43;--cta-text:#fcfcfc;--cta-hover:rgba(0,0,0,.2);--cta-active:rgba(0,0,0,.4)}
 :root[data-theme="dark"]{color-scheme:dark;--page:#181818;--card:#1f1f1f;--card-border:rgba(255,255,255,.1);--title:rgba(255,255,255,.82);--body:rgba(255,255,255,.55);--detail:rgba(255,255,255,.4);--cta:#eeeeee;--cta-border:#eeeeee;--cta-text:#151515;--cta-hover:rgba(0,0,0,.05);--cta-active:rgba(0,0,0,.1)}
@@ -600,6 +602,7 @@ body{margin:0;min-height:100vh;background:var(--page);font-family:"HarmonyOS San
 h1{position:absolute;left:42px;top:352px;width:598px;height:38px;margin:0;font-size:32px;line-height:38px;font-weight:700;color:var(--title);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .body{position:absolute;left:41px;top:396px;width:599px;height:23px;margin:0;font-size:20px;line-height:23px;font-weight:400;color:var(--body);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .detail{position:absolute;left:41px;top:434px;width:599px;margin:0;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px;color:var(--detail);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.cta{font:inherit;cursor:pointer;border:none}
 .cta{position:absolute;left:70px;top:529px;width:540px;height:80px;border-radius:40px;background:var(--cta);border:1px solid var(--cta-border);color:var(--cta-text);font-size:24px;font-weight:700;display:grid;place-items:center;text-decoration:none;overflow:hidden}
 @media(hover:hover){.cta:hover{background-image:linear-gradient(var(--cta-hover),var(--cta-hover))}}
 .cta:active{background-image:linear-gradient(var(--cta-active),var(--cta-active))}
@@ -615,7 +618,7 @@ h1{position:absolute;left:42px;top:352px;width:598px;height:38px;margin:0;font-s
 <body data-cindy-oauth-result="${input.variant}" data-cindy-oauth-visual="${visual}"${layoutAttr}${copyAttr}>
 <div class="stage" id="stage" data-card-width="${cardWidth}" data-card-height="${cardHeight}">
 <main class="${cardClass}" id="card">
-<img class="visual" src="${LOGIN_CALLBACK_CHIBI[visual]}" alt="" onerror="this.style.visibility='hidden'">
+<img class="visual" src="${oauthAvatar() ?? LOGIN_CALLBACK_CHIBI[visual]}" alt="" onerror="this.style.visibility='hidden'">
 <div class="content">
 <h1>${title}</h1>
 <p class="body">${body}</p>
@@ -640,17 +643,17 @@ export function renderOAuthResultPage(input: OAuthResultPageInput): string {
   const title = escapeHtml(input.title);
   const body = escapeHtml(input.body);
   const detail = input.detail ? `<p class="detail">${escapeHtml(input.detail)}</p>` : '';
-  const action = input.action
-    ? `<a class="cta" href="${escapeHtml(input.action.href)}">${escapeHtml(input.action.label)}</a>`
-    : '';
+  const action = actionMarkup(input.action);
+  const avatar = oauthAvatar();
   const themeAttr = input.theme ? ` data-theme="${input.theme}"` : '';
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(input.htmlLang)}"${themeAttr}>
 <head>
 <meta charset="utf-8">
+${personalOAuthActive() ? "<script>history.replaceState(null,'',location.pathname)</script>" : ''}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${title} · ${escapeHtml(input.brandName ?? BRAND_NAME)}</title>
+<title>${title} · ${escapeHtml(input.brandName ?? oauthAppName())}</title>
 <style>
 :root{color-scheme:light;--page:#f8f8f6;--card:#fff;--border:#d7d7d4;--text:#262626;--muted:#737373;--detail:#a3a3a3;--chip:#e5e5e5;--cta:#000;--cta-text:#fff;--cta-hover:#262626}
 :root[data-theme="dark"]{color-scheme:dark;--page:#1f1f1e;--card:#2c2c2a;--border:#3c3c3a;--text:#d4d4d4;--muted:#a3a3a3;--detail:#737373;--chip:#3c3c3a;--cta:#fff;--cta-text:#000;--cta-hover:#e5e5e5}
@@ -662,6 +665,7 @@ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:c
 h1{margin:0 0 10px;font-size:20px;line-height:1.3;font-weight:500;color:var(--text)}
 p{margin:0;font-size:14px;line-height:1.6;font-weight:400;color:var(--muted)}
 .detail{margin-top:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;color:var(--detail);overflow-wrap:anywhere}
+button.cta{font:inherit;cursor:pointer;border:none}
 .cta{display:inline-flex;min-height:44px;margin-top:24px;padding:10px 24px;align-items:center;justify-content:center;border-radius:9999px;background:var(--cta);color:var(--cta-text);font-size:15px;line-height:1.4;font-weight:500;text-decoration:none;transition:background-color .15s ease}
 .cta:hover{background:var(--cta-hover)}
 .cta:focus-visible{outline:3px solid rgba(59,130,246,.5);outline-offset:3px}
@@ -670,7 +674,7 @@ p{margin:0;font-size:14px;line-height:1.6;font-weight:400;color:var(--muted)}
 </head>
 <body data-cindy-oauth-result="${input.variant}">
 <main class="card">
-<span class="badge" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${RESULT_ICON[input.variant]}</svg></span>
+${avatar ? `<img class="badge" src="${escapeHtml(avatar)}" alt="" width="48" height="48">` : `<span class="badge" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${RESULT_ICON[input.variant]}</svg></span>`}
 <h1>${title}</h1>
 <p>${body}</p>
 ${detail}

@@ -149,6 +149,7 @@ import {
   withGhostSkillProjectionReadOnlyOwner,
   withStableOwnerBoundaryMutation,
 } from './authBoundaryQuarantine.js';
+import { personalOAuthActive, prepareOAuthReturn } from './personalOAuthReturn.js';
 import { buildFocusDeepLink } from './deepLink';
 import { getResolvedMainLocale, t } from './i18n.desktop';
 import { assertLifecycleWriteCurrent, commitLifecycleMutation, withLifecycleWriteCheck, withoutLifecycleWriteCheck, createLifecycleQrDecisions } from './accountLifecycleMutationCore.js';
@@ -3082,6 +3083,7 @@ async function openSystemBrowserAuthorization(
   signal: AbortSignal,
 ): Promise<{ code: string } | { error: string }> {
   const authApiBaseUrl = getClientEndpointForRealm(loginRealm, 'authApiBaseUrl');
+  if (personalOAuthActive()) await prepareOAuthReturn();
   return new Promise((resolve) => {
     let settled = false;
     let timeout: ReturnType<typeof setTimeout> | null = null;
@@ -3095,20 +3097,22 @@ async function openSystemBrowserAuthorization(
           isError ? 'login.browserCallback.errorTitle' : 'login.browserCallback.successTitle',
         ),
         body: t(isError ? 'login.browserCallback.errorBody' : 'login.browserCallback.successBody'),
-        detail: isError ? result.error : undefined,
+        detail: isError && (!personalOAuthActive() || /^[a-zA-Z0-9_.-]{1,64}$/.test(result.error)) ? result.error : undefined,
         closeCountdown: isError ? undefined : t('login.browserCallback.closeCountdown'),
         action: isError
           ? {
-              href: buildFocusDeepLink('desktop-login'),
+              href: personalOAuthActive() ? '' : buildFocusDeepLink('desktop-login'),
               label: t('login.browserCallback.returnButton'),
             }
           : undefined,
       });
     };
     const server = createServer((req, res) => {
-      const result = handleAuthLoopbackRequest(req, res, { state: input.state, authApiBaseUrl });
+      const result = handleAuthLoopbackRequest(req, res, {
+        state: input.state, authApiBaseUrl, localPage: personalOAuthActive() ? renderCallbackPage : undefined,
+      });
       if (!result || settled) return;
-      authLoopbackDevBridgeSlot.notifyHtml(renderCallbackPage(result));
+      if (!personalOAuthActive()) authLoopbackDevBridgeSlot.notifyHtml(renderCallbackPage(result));
       finish(result);
     });
 

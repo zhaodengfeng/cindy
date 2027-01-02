@@ -1,3 +1,4 @@
+import { isNexusProvider } from './nexusUsage';
 import { isCopilotUsageProvider } from './copilotUsage';
 import { hasStepFunPlanRoute } from './stepFunPlanUsage';
 import { isCommandCodeProviderView } from './commandCodeUsage';
@@ -40,8 +41,9 @@ export function isExhaustedRemoteOpenAiFallback(
 
 export function providerWeeklyQuotaSource(
   provider: ProviderView,
-): 'codex' | 'claude' | 'xai' | 'kimi' | 'opencode-go' | null {
+): 'codex' | 'claude' | 'xai' | 'kimi' | 'opencode-go' | 'fireworks-nexus' | null {
   if (isSourceRouteProviderId(provider.id)) return null;
+  if (provider.connected && !provider.suspended && !provider.removed && isNexusProvider(provider)) return 'fireworks-nexus';
   if (provider.connected && !provider.suspended && !provider.removed && isKimiCodingProviderView(provider)) return 'kimi';
   if (provider.connected && !provider.suspended && !provider.removed && isOpenCodeGoProviderView(provider)) return 'opencode-go';
   if (

@@ -52,6 +52,8 @@ import {
   usagePersistenceKey,
   writePersistedUsageSnapshot,
 } from '../usage/usageSnapshotPersistenceCore.js';
+import { isNexusProvider, NEXUS_GATEWAY, parseNexusUsage } from '../../shared/nexusUsage.js';
+import { requestNexusUsage, clearNexusUsers } from './nexusUsageCore.js';
 import { createMakerLogger } from './logger-adapter.js';
 
 const log = createMakerLogger('provider-account-usage');
@@ -65,6 +67,7 @@ const quotaRefSecret = randomUUID();
 const MAX_ACTIVITY_ENTRIES = 128;
 
 const INTEGRATIONS = {
+  'fireworks-nexus-v1': { kind: 'fireworks-nexus-quota', origins: [], endpoint: NEXUS_GATEWAY },
   'vercel-gateway-credits-v1': { kind: 'vercel-gateway-credits', origins: [], endpoint: VERCEL_GATEWAY_CREDITS_ENDPOINT },
   'minimax-plan-quota-v1': { kind: 'minimax-plan-quota', origins: MINIMAX_PLAN_ORIGINS },
   'copilot-quota-v1': { kind: 'copilot-quota', origins: [], endpoint: COPILOT_USAGE_ENDPOINT },
@@ -410,6 +413,7 @@ function internUsageIdentity(identities: Map<string, string>, value: string): st
 function syncCacheOwner(ownerStamp: ReturnType<OwnerStampReader>): void {
   const key = `${ownerStamp.dataOwnerId ?? 'local'}:${ownerStamp.generation}`;
   if (key !== cacheOwnerStampKey) {
+    if (cacheOwnerStampKey) clearNexusUsers();
     cacheOwnerStampKey = key;
     cache.clear();
   }
@@ -423,7 +427,7 @@ function persistedProviderUsageKey(resolution: ProviderAccountUsageResolution): 
 }
 
 function extractSnapshotResetTimes(snapshot: ProviderAccountUsageSnapshot, now: number): number[] {
-  const raw = snapshot.kind === 'kimi-coding-quota' || snapshot.kind === 'opencode-go-quota' || snapshot.kind === 'command-code-quota' || snapshot.kind === 'minimax-plan-quota'
+  const raw = snapshot.kind === 'fireworks-nexus-quota' || snapshot.kind === 'kimi-coding-quota' || snapshot.kind === 'opencode-go-quota' || snapshot.kind === 'command-code-quota' || snapshot.kind === 'minimax-plan-quota'
     ? snapshot.windows.map(window => window.resetsAt)
     : snapshot.kind === 'stepfun-plan-quota'
       ? snapshot.buckets.flatMap(bucket => [bucket.resetsAt, bucket.expiresAt]).filter(time => time === null || time > now)
@@ -591,6 +595,12 @@ export function resolveProviderAccountUsage(
 ): ProviderAccountUsageResolution | null {
   const { providerReader: providerFor, copilotCredentialReader: copilot, keyReader: api, oauthReader: oauth } = readers;
   const provider = providerFor(providerId);
+  if (isNexusProvider(provider, agent)) {
+    const key = oauth(providerId, 'pi');
+    return key && /^fw_[!-~]+$/.test(key)
+      ? { integrationId: 'fireworks-nexus-v1', endpoint: NEXUS_GATEWAY, agent: 'pi', key }
+      : null;
+  }
   if (provider && isCopilotUsageProvider(provider, agent)) {
     const runtime = agent ?? PROVIDER_ACCOUNT_USAGE_AGENTS.find(value => isCopilotUsageProvider(provider, value));
     const credential = copilot(provider);
@@ -655,7 +665,7 @@ export function resolveProviderAccountUsage(
 
 export function providerAccountUsageSupported(providerId: string): boolean {
   const provider = providerReader(providerId);
-  if (isKimiCodingProvider(provider) || isCopilotUsageProvider(provider) || isVercelGatewayProvider(provider)) return true;
+  if (isNexusProvider(provider) || isKimiCodingProvider(provider) || isCopilotUsageProvider(provider) || isVercelGatewayProvider(provider)) return true;
   if (!provider || provider.auth.method !== 'apiKey') return false;
   return PROVIDER_ACCOUNT_USAGE_AGENTS.some((agent) => {
     const upstream = provider.routing[agent]?.upstream;
@@ -815,10 +825,38 @@ async function fetchCommandCodeQuota(
   }
 }
 
+async function readAccountJson(response: Response): Promise<unknown> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new AccountUsageRequestError('invalid-response');
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      size += chunk.value.byteLength;
+      if (size > MAX_RESPONSE_BYTES) { await reader.cancel(); throw new AccountUsageRequestError('invalid-response'); }
+      chunks.push(chunk.value);
+    }
+  } finally { reader.releaseLock(); }
+  const text = Buffer.concat(chunks).toString('utf8');
+  if (text.length > MAX_RESPONSE_BYTES) {
+    throw new AccountUsageRequestError('invalid-response');
+  }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    throw new AccountUsageRequestError('invalid-response');
+  }
+  return payload;
+}
+
 async function fetchAccountJson<T>(
   resolution: ProviderAccountUsageResolution,
   authorization: string,
   parse: (value: unknown, fetchedAt: number) => T,
+  current: () => boolean = () => true,
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -839,7 +877,11 @@ async function fetchAccountJson<T>(
       headers['Content-Type'] = 'application/json';
       headers['Accept-Language'] = 'en-US,en';
     }
-    const response = await (resolution.outbound ?? fetchImpl)(resolution.endpoint, { headers, signal: controller.signal, redirect: 'error' });
+    const outbound = resolution.outbound ?? fetchImpl;
+    const response = resolution.integrationId === 'fireworks-nexus-v1'
+      ? await requestNexusUsage(outbound, resolution.key, controller.signal, readAccountJson, current)
+      : await outbound(resolution.endpoint, { headers, signal: controller.signal, redirect: 'error' });
+    if (!response) throw new AccountUsageRequestError('invalid-response');
     const now = accountUsageNow();
     const retryAfter = response.headers.get('retry-after');
     let retryAt = parseRetryAfterMs(retryAfter, now);
@@ -854,29 +896,7 @@ async function fetchAccountJson<T>(
     }
     if (mapped) throw new AccountUsageRequestError(mapped, mapped === 'rate-limited' ? retryAt ?? now + 60_000 : retryAt);
     if (!response.ok) throw new AccountUsageRequestError('invalid-response');
-    const reader = response.body?.getReader();
-    if (!reader) throw new AccountUsageRequestError('invalid-response');
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    try {
-      while (true) {
-        const chunk = await reader.read();
-        if (chunk.done) break;
-        size += chunk.value.byteLength;
-        if (size > MAX_RESPONSE_BYTES) { await reader.cancel(); throw new AccountUsageRequestError('invalid-response'); }
-        chunks.push(chunk.value);
-      }
-    } finally { reader.releaseLock(); }
-    const text = Buffer.concat(chunks).toString('utf8');
-    if (text.length > MAX_RESPONSE_BYTES) {
-      throw new AccountUsageRequestError('invalid-response');
-    }
-    let payload: unknown;
-    try {
-      payload = JSON.parse(text);
-    } catch {
-      throw new AccountUsageRequestError('invalid-response');
-    }
+    const payload = await readAccountJson(response);
     if (resolution.integrationId === 'minimax-plan-quota-v1' && payload && typeof payload === 'object' && 'base_resp' in payload) {
       const envelope = payload.base_resp;
       if (envelope && typeof envelope === 'object' && 'status_code' in envelope
@@ -911,6 +931,7 @@ export async function readProviderAccountUsage(
   if (isQianfanPersonalProvider(provider, request.agent)) {
     return allowLocalOnly && reason !== 'after-limit' ? readQianfanPersonalUsage(request) : { status: 'unsupported' };
   }
+  if (isNexusProvider(provider) && (!allowLocalOnly || reason || (request.agent && request.agent !== 'pi'))) return { status: 'unsupported' };
   if (isVercelGatewayProvider(provider, request.agent) && (!allowLocalOnly || reason === 'after-limit')) return { status: 'unsupported' };
   const isStepFunPlan = isStepFunPlanProvider(provider, request.agent);
   if (!isStepFunPlan && hasBailianCodingRoute(provider, request.agent)) {
@@ -1007,7 +1028,7 @@ export async function readProviderAccountUsage(
     ...(result.status === 'ready' ? { agent: resolution.agent,
       ...(accountQuotaKey ? { [PROVIDER_QUOTA_REF]: createHmac('sha256', quotaRefSecret).update(accountQuotaKey).digest('hex') } : {}) }
       : result.status === 'unavailable' ? { usageKind: INTEGRATIONS[integrationId].kind } : {}),
-    dashboardUrl: getProviderAccountUsageDashboardUrl(resolution.endpoint),
+    dashboardUrl: integrationId === 'fireworks-nexus-v1' ? 'https://nexus.fireworks.ai/' : getProviderAccountUsageDashboardUrl(resolution.endpoint),
   };
 }
 
@@ -1070,7 +1091,8 @@ async function readResolvedAccountUsage(
 ): Promise<ProviderAccountUsageResult> {
   const now = accountUsageNow();
   let record = cache.get(cacheKey);
-  if (!record && !resolution.outbound && canReadPersistedUsageSnapshots()) {
+  const persist = !resolution.outbound && resolution.integrationId !== 'fireworks-nexus-v1';
+  if (!record && persist && canReadPersistedUsageSnapshots()) {
     const expectedKind = INTEGRATIONS[resolution.integrationId].kind;
     const persisted = await readPersistedUsageSnapshot<ProviderAccountUsageSnapshot>(persistedProviderUsageKey(resolution), {
       now: accountUsageNow,
@@ -1091,7 +1113,7 @@ async function readResolvedAccountUsage(
       record = hydrated;
     }
   }
-  const structuredQuota = resolution.integrationId === 'kimi-coding-quota-v1'
+  const structuredQuota = resolution.integrationId === 'fireworks-nexus-v1' || resolution.integrationId === 'kimi-coding-quota-v1'
     || resolution.integrationId === 'opencode-go-quota-v1'
     || resolution.integrationId === 'command-code-quota-v1'
     || resolution.integrationId === 'stepfun-plan-quota-v1'
@@ -1140,7 +1162,9 @@ async function readResolvedAccountUsage(
   const deepSeekOrder = deepSeek ? ++deepSeekReadOrder : undefined;
   try {
     const snapshot =
-      resolution.integrationId === 'copilot-quota-v1'
+      resolution.integrationId === 'fireworks-nexus-v1'
+        ? await fetchAccountJson(resolution, '', parseNexusUsage, current)
+        : resolution.integrationId === 'copilot-quota-v1'
         ? await fetchAccountJson(resolution, `Bearer ${resolution.key}`, parseCopilotUsage)
         : resolution.integrationId === 'vercel-gateway-credits-v1'
         ? await fetchAccountJson(resolution, `Bearer ${resolution.key}`, parseVercelGatewayCredits)
@@ -1178,7 +1202,7 @@ async function readResolvedAccountUsage(
       lastAttemptAt: fetchedAt,
       retryAt: 0,
     });
-    if (!resolution.outbound) void writePersistedUsageSnapshot(persistedProviderUsageKey(resolution), snapshot, { isCurrent: current, now: accountUsageNow });
+    if (persist) void writePersistedUsageSnapshot(persistedProviderUsageKey(resolution), snapshot, { isCurrent: current, now: accountUsageNow });
     return { status: 'ready', snapshot, stale: false, agent: resolution.agent };
   } catch (err) {
     if (!current()) return { status: 'unavailable', error: 'updating' };
@@ -1196,7 +1220,7 @@ async function readResolvedAccountUsage(
         retryAt: newestDeepSeekOutcome ? latest?.retryAt ?? 0 : 0,
         ...(newestDeepSeekOutcome ? { deepSeekOrder } : {}),
       });
-      if (!resolution.outbound) void writePersistedUsageSnapshot(persistedProviderUsageKey(resolution), null, { isCurrent: current, now: accountUsageNow });
+      if (persist) void writePersistedUsageSnapshot(persistedProviderUsageKey(resolution), null, { isCurrent: current, now: accountUsageNow });
       return { status: 'unavailable', error: code };
     }
     log.warn(
@@ -1246,6 +1270,7 @@ async function readResolvedAccountUsage(
 }
 
 export function resetProviderAccountUsageForTest(): void {
+  clearNexusUsers();
   cache.clear();
   cacheOwnerStampKey = '';
   usageIdentities.clear();

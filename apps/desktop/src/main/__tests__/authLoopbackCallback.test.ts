@@ -238,11 +238,11 @@ describe('auth loopback callback over HTTP', () => {
     for (const server of servers.splice(0)) closeAuthLoopbackServer(server);
   });
 
-  async function listen() {
+  async function listen(localPage?: (result: AuthLoopbackResult) => string) {
     const results: AuthLoopbackResult[] = [];
     const server = createServer((request, response) => {
       const result = handleAuthLoopbackRequest(request, response, {
-        state: 'own-state',
+        state: 'own-state', localPage,
         authApiBaseUrl: 'https://auth.example.invalid/',
       });
       if (result) results.push(result);
@@ -254,6 +254,19 @@ describe('auth loopback callback over HTTP', () => {
       fetch(`${base}${path}`, { redirect: 'manual', ...init });
     return { results, open, server };
   }
+
+  it('handles a personal desktop login locally without sending a code or redirecting to another app', async () => {
+    const { open, results } = await listen(result => 'error' in result ? 'invalid' : 'CindyZ');
+    const wrong = await open('/auth/callback?state=wrong&code=no');
+    expect(wrong.status).toBe(400);
+    expect(results).toHaveLength(0);
+    const ok = await open('/auth/callback?code=fixture-code&state=own-state');
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe('no-store');
+    expect(ok.headers.get('location')).toBeNull();
+    expect(await ok.text()).toBe('CindyZ');
+    expect(results).toEqual([{ code: 'fixture-code' }]);
+  });
 
   it('hands the code to the app and sends the browser to a page without it', async () => {
     const { results, open } = await listen();
