@@ -5,10 +5,10 @@ import {
   desktopScale,
   panelPlacement,
   PANEL_FIXED_SCALE,
-  sloganShiftX,
+  sloganWidthForViewport,
   splashBrandPlacement,
 } from '../loginScale';
-import { CONTROL, HERO, LOGIN_GROUP, PANEL, SSO_ORG_HISTORY, WORDMARK } from '../loginDesignTokens';
+import { CONTROL, HERO, LOGIN_GROUP, PANEL, SLOGAN, SSO_ORG_HISTORY, WORDMARK } from '../loginDesignTokens';
 
 describe('desktopScale(demo v3.1 拍板公式)', () => {
   it('(1280, 800) → ≈0.3813(高度基准 800/2098)', () => {
@@ -34,18 +34,21 @@ describe('desktopScale(demo v3.1 拍板公式)', () => {
   });
 });
 
-describe('sloganShiftX(窄窗左移只平移不缩放,demo applyDesktopScale 移植)', () => {
-  it('宽窗不左移(可见半宽覆盖 Slogan 右缘)', () => {
-    const { scale } = desktopScale(1920, 800);
-    expect(sloganShiftX(1920, scale)).toBe(0);
+describe('sloganWidthForViewport', () => {
+  it('keeps the full script in wide windows', () => {
+    expect(sloganWidthForViewport(1920, desktopScale(1920, 800).scale)).toBe(SLOGAN.width);
   });
 
-  it('窄窗产生负向平移(数值 = 溢出量向上取整)', () => {
+  it('fits the right margin without moving the script over the portrait', () => {
     const { scale } = desktopScale(560, 800);
-    const shift = sloganShiftX(560, scale);
-    expect(shift).toBeLessThan(0);
-    const visibleHalf = 560 / 2 / scale;
-    expect(shift).toBe(-Math.ceil(1647.22 - 909.5 + 20 - visibleHalf));
+    const width = sloganWidthForViewport(560, scale);
+    expect(width).toBeGreaterThan(0);
+    expect(width).toBeLessThan(SLOGAN.width);
+    expect((SLOGAN.x + width - 909.5 + 20) * scale).toBeCloseTo(280);
+  });
+
+  it('omits the decorative script when the window is too narrow', () => {
+    expect(sloganWidthForViewport(560, desktopScale(560, 1000).scale)).toBe(0);
   });
 });
 

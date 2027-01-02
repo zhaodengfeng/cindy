@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import portrait from '@/assets/login/cindyz-hero.webp';
+import wordmark from '@/assets/login/cindyz-wordmark.svg';
 import { resetDesktopOrgSplashCacheForTest } from '@/lib/orgSplash';
 import type { DesktopActiveOrgSplash } from '../../../../shared/orgSplash';
 
@@ -62,6 +64,19 @@ describe('LoginBrandStage custom enterprise splash', () => {
     render(<LoginBrandStage />);
     expect(screen.getByTestId('login-brand-canvas')).toBeTruthy();
     expect(screen.queryByTestId('org-splash-artwork')).toBeNull();
+  });
+
+  it('shows the personal portrait and a theme-aware CindyZ wordmark on the login stage', () => {
+    handoffState.brandLayout = 'login';
+    const { rerender } = render(<LoginBrandStage />);
+    const logo = screen.getByTestId('login-brand-wordmark');
+    expect(screen.getByTestId('login-brand-hero').getAttribute('src')).toBe(portrait);
+    expect(logo.getAttribute('src')).toBe(wordmark);
+    expect(logo.getAttribute('alt')).toBe('CindyZ');
+    expect(logo.style.colorScheme).toBe('light');
+    darkState.isDark = true;
+    rerender(<LoginBrandStage />);
+    expect(logo.style.colorScheme).toBe('dark');
   });
 
   it('renders light/dark custom org splash during splash layout and falls back on image error', () => {

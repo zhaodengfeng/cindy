@@ -1,3 +1,5 @@
+export const LOGIN_BRAND_NAME = 'CindyZ';
+
 export const STAGE = { width: 1819, height: 2098 } as const;
 
 export const HERO = { x: 443, y: 275, size: 934 } as const;
@@ -6,10 +8,10 @@ export const WORDMARK = {
   inner: { x: 698, y: 1046, width: 423, height: 145 },
 } as const;
 export const SLOGAN = {
-  x: 1194,
-  y: 866,
-  width: 453.22,
-  height: 129.12,
+  x: 1290,
+  y: 876,
+  width: 357.22,
+  height: 101.77,
 } as const;
 
 export const LOGIN_GROUP = {

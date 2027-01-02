@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
 
 import { LOGIN_HANDOFF_TIMINGS, useLoginHandoff } from '@/contexts/LoginHandoffContext';
 import { useIsDarkMode } from '@/components/markdown/useIsDarkMode';
@@ -10,21 +9,18 @@ import {
   useActiveThemeSignature,
 } from '@/components/branding/ThemeSignature';
 
-import heroWebp from '@/assets/login/hero.webp';
-import heroWebp2x from '@/assets/login/hero@2x.webp';
-import heroMask from '@/assets/login/hero-mask.svg';
-import wordmarkPng from '@/assets/login/wordmark.png';
-import wordmarkPng2x from '@/assets/login/wordmark@2x.png';
-import wordmarkDarkPng from '@/assets/login/wordmark-dark.png';
-import wordmarkDarkPng2x from '@/assets/login/wordmark-dark@2x.png';
+import heroWebp from '@/assets/login/cindyz-hero.webp';
+import wordmark from '@/assets/login/cindyz-wordmark.svg';
 import sloganPng from '@/assets/login/slogan.png';
 import sloganPng2x from '@/assets/login/slogan@2x.png';
 import sloganDarkPng from '@/assets/login/slogan-dark.png';
 import sloganDarkPng2x from '@/assets/login/slogan-dark@2x.png';
 
-import { brandPlacement, sloganShiftX, splashBrandPlacement } from './loginScale';
-import { HERO, LOGIN_COLORS, LOGIN_LOCAL_MODE, SLOGAN, STAGE, WORDMARK } from './loginDesignTokens';
+import { brandPlacement, sloganWidthForViewport, splashBrandPlacement } from './loginScale';
+import { HERO, LOGIN_BRAND_NAME, LOGIN_COLORS, LOGIN_LOCAL_MODE, SLOGAN, STAGE, WORDMARK } from './loginDesignTokens';
 import { useViewportSize } from './LoginStage';
+
+const heroMask = 'linear-gradient(black 71%, transparent 95%)';
 
 export function LoginBrandStage() {
   const handoff = useLoginHandoff();
@@ -36,7 +32,7 @@ export function LoginBrandStage() {
     handoff.brandLayout === 'splash'
       ? splashBrandPlacement(width, height)
       : brandPlacement(width, height, panelBottomReserve);
-  const sloganShift = sloganShiftX(width, scale);
+  const sloganWidth = sloganWidthForViewport(width, scale);
   const isDark = useIsDarkMode();
   const showStartupArtwork = !handoff.startSignals?.splashExitCompleted || handoff.brandExiting;
   const orgSplash = showStartupArtwork ? readInitialDesktopOrgSplash() : null;
@@ -53,10 +49,6 @@ export function LoginBrandStage() {
         ?? (!themedSplashSrc ? (isDark ? orgSplash.bgLight : orgSplash.bgDark) : null)
         ?? LOGIN_COLORS.bgBase)
       : LOGIN_COLORS.bgBase;
-  const wordmarkSrc = isDark ? wordmarkDarkPng : wordmarkPng;
-  const wordmarkSrcSet = isDark
-    ? `${wordmarkDarkPng} 1x, ${wordmarkDarkPng2x} 2x`
-    : `${wordmarkPng} 1x, ${wordmarkPng2x} 2x`;
   const sloganSrc = isDark ? sloganDarkPng : sloganPng;
   const sloganSrcSet = isDark
     ? `${sloganDarkPng} 1x, ${sloganDarkPng2x} 2x`
@@ -109,10 +101,9 @@ export function LoginBrandStage() {
   const sloganStyle: CSSProperties = {
     left: SLOGAN.x,
     top: SLOGAN.y,
-    width: SLOGAN.width,
+    width: sloganWidth,
     height: SLOGAN.height,
     opacity: handoff.sloganRevealed ? 1 : 0,
-    transform: sloganShift !== 0 ? `translateX(${sloganShift}px)` : undefined,
     transition: handoff.isPlaying
       ? `opacity ${LOGIN_HANDOFF_TIMINGS.sloganMs}ms ${LOGIN_HANDOFF_TIMINGS.sloganEasing}`
       : undefined,
@@ -183,14 +174,13 @@ export function LoginBrandStage() {
             onError={() => handleAssetSettled('hero')}
             className="pointer-events-none absolute select-none object-cover"
             src={heroWebp}
-            srcSet={`${heroWebp} 1x, ${heroWebp2x} 2x`}
             style={{
               left: HERO.x,
               top: HERO.y,
               width: HERO.size,
               height: HERO.size,
-              maskImage: `url("${heroMask}")`,
-              WebkitMaskImage: `url("${heroMask}")`,
+              maskImage: heroMask,
+              WebkitMaskImage: heroMask,
               maskMode: 'alpha',
               maskSize: `${HERO.size}px ${HERO.size}px`,
               maskRepeat: 'no-repeat',
@@ -204,7 +194,7 @@ export function LoginBrandStage() {
             <ThemeSignature
               signature={signature}
               write={writeSignature && handoff.phase !== 'done' && handoff.brandLayout === 'splash'}
-              label={BRAND_NAME}
+              label={LOGIN_BRAND_NAME}
               className="pointer-events-none absolute select-none"
               style={{
                 left: WORDMARK.inner.x,
@@ -215,16 +205,16 @@ export function LoginBrandStage() {
             />
           ) : (
             <img
-              alt={BRAND_NAME}
+              alt={LOGIN_BRAND_NAME}
               draggable={false}
               data-testid="login-brand-wordmark"
               ref={assetRef('wordmark')}
               onLoad={() => handleAssetSettled('wordmark')}
               onError={() => handleAssetSettled('wordmark')}
               className="pointer-events-none absolute select-none object-contain"
-              src={wordmarkSrc}
-              srcSet={wordmarkSrcSet}
+              src={wordmark}
               style={{
+                colorScheme: isDark ? 'dark' : 'light',
                 left: WORDMARK.inner.x,
                 top: WORDMARK.inner.y,
                 width: WORDMARK.inner.width,

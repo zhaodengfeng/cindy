@@ -26,7 +26,7 @@ const loginHook = vi.hoisted(() => ({
 const scrollIntoViewMock = vi.hoisted(() => vi.fn());
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => (key === 'login.title' ? '欢迎使用 Cindy' : key) }),
 }));
 vi.mock('../../../../shared/brandRegion', () => ({
   CURRENT_CINDY_REGION: 'cn',
@@ -37,7 +37,6 @@ vi.mock('@/components/title-bar/WindowControls', () => ({ WindowControls: () => 
 
 import { LoginPage } from '../LoginPage';
 import { LoginBrandStage } from '../LoginBrandStage';
-import { desktopScale, sloganShiftX } from '../loginScale';
 
 function scenarioClient(scenario: string, region: 'cn' | 'global' = 'cn') {
   return new CindyAuthClient({
@@ -200,29 +199,27 @@ describe('wave4 stage 视觉', () => {
 
   it('字标为 wave4 黑红版内层几何 423×145 @(698,1046)(368:1381)', async () => {
     mount(await identifierState('providers:both'));
-    const wordmark = document.querySelector('img[src*="wordmark"]') as HTMLImageElement;
-    expect(wordmark).toBeTruthy();
+    const wordmark = screen.getByTestId('login-brand-wordmark');
+    expect(wordmark.getAttribute('alt')).toBe('CindyZ');
     expect(wordmark.style.left).toBe('698px');
     expect(wordmark.style.top).toBe('1046px');
     expect(wordmark.style.width).toBe('423px');
     expect(wordmark.style.height).toBe('145px');
   });
 
-  it('SLOGAN 为 #2A2828 矢量版资产,几何 453.22×129.12 @(1194,866)(368:1394)', async () => {
+  it('CindyZ 手写标语为右侧星芒留白，保持原有右边界', async () => {
     mount(await identifierState('providers:both'));
     const slogan = screen.getByTestId('login-slogan') as HTMLImageElement;
     expect(slogan.src).toContain('slogan');
-    expect(slogan.style.left).toBe('1194px');
-    expect(slogan.style.top).toBe('866px');
-    expect(slogan.style.width).toBe('453.22px');
-    expect(slogan.style.height).toBe('129.12px');
+    expect(slogan.style.left).toBe('1290px');
+    expect(slogan.style.top).toBe('876px');
+    expect(slogan.style.width).toBe('357.22px');
+    expect(slogan.style.height).toBe('101.77px');
   });
 
-  it('slogan 窄窗左移只平移不缩放(demo applyDesktopScale 公式)', () => {
-    const { scale } = desktopScale(560, 800);
-    const shift = sloganShiftX(560, scale);
-    expect(shift).toBeLessThan(0);
-    expect(sloganShiftX(1920, desktopScale(1920, 800).scale)).toBe(0);
+  it('在登录面板和字标上使用相同的个人版名称', async () => {
+    mount(await identifierState('providers:both'));
+    expect(screen.getByText('欢迎使用 CindyZ')).toBeTruthy();
   });
 });
 

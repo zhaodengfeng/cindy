@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import type {
   AccountDeletionStatus,
   CaptchaConfig,
@@ -70,6 +71,7 @@ import {
   DRAG_BAR_HEIGHT,
   ERROR_TEXT,
   LOADING_RING,
+  LOGIN_BRAND_NAME,
   LOGIN_COLORS,
   LOGIN_DELETION_BUBBLE,
   LOGIN_LOCAL_MODE,
@@ -148,6 +150,9 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
     enterLocalMode,
   } = login;
   const { t, i18n } = useTranslation();
+  const welcomeTitle = intent === 'sign-in'
+    ? t('login.title').replace(BRAND_NAME, LOGIN_BRAND_NAME)
+    : t('login.title');
   const [credentialHelpOpen, setCredentialHelpOpen] = useState(false);
   const hostNotStarted = hostUnavailableReason !== null;
   const canStartHostRecoveryLogin =
@@ -674,7 +679,7 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
           ) : null}
           <form onSubmit={submitIdentifier} noValidate>
             <LoginTitleBlock
-              title={targetLabel ? t('cloudSettings.onboarding.initialize') : t('login.title')}
+              title={targetLabel ? t('cloudSettings.onboarding.initialize') : welcomeTitle}
               subtitle={targetLabel ?? t('login.subtitle')}
               regionPill={regionPillKey ? t(regionPillKey) : undefined}
             />
@@ -1439,7 +1444,7 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
                 onClick={backToEntry}
               />
             )}
-            <LoginTitleBlock title={t('login.title')} subtitle={t('login.subtitle')} />
+            <LoginTitleBlock title={welcomeTitle} subtitle={t('login.subtitle')} />
             <LoginPrimaryButton loading={isLoading} onClick={reset} testId="login-entry-continue">
               {t(isLoading ? 'login.working' : 'login.continue')}
             </LoginPrimaryButton>

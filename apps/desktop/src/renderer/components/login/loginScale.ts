@@ -1,4 +1,4 @@
-import { HERO, LOGIN_GROUP, WORDMARK } from './loginDesignTokens';
+import { HERO, LOGIN_GROUP, SLOGAN, WORDMARK } from './loginDesignTokens';
 
 export const LOGIN_STAGE_WIDTH = 1819;
 export const LOGIN_STAGE_HEIGHT = 2098;
@@ -9,10 +9,9 @@ export function desktopScale(w: number, h: number): { scale: number } {
   return { scale: Math.min(1, heightFit, panelGuard) };
 }
 
-export function sloganShiftX(viewportWidth: number, scale: number): number {
-  const visibleHalf = viewportWidth / 2 / scale;
-  const overflow = 1647.22 - 909.5 + 20 - visibleHalf;
-  return overflow > 0 ? -Math.ceil(overflow) : 0;
+export function sloganWidthForViewport(viewportWidth: number, scale: number): number {
+  const available = viewportWidth / 2 / scale + LOGIN_STAGE_WIDTH / 2 - SLOGAN.x - 20;
+  return available >= SLOGAN.width * 0.7 ? Math.min(SLOGAN.width, available) : 0;
 }
 
 export const PANEL_FIXED_SCALE = 0.5;
