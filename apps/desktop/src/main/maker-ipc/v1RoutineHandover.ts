@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 import { app, Notification, type BrowserWindow } from 'electron';
 
 import { getActiveAppSession, isAppSessionBoundaryPending, ownerScopedUserDataPath } from '../appSessionState.js';
@@ -35,7 +36,7 @@ export function createDesktopRoutineHandover(getMainWindow: () => BrowserWindow 
     },
     notify(names) {
       if (!getDesktopNotificationsEnabled() || !Notification.isSupported()) return false;
-      new Notification({ title: 'Cindy', body: [t('profileHandover.ROUTINES_WAITING'), ...names].join('\n') }).show();
+      new Notification({ title: DESKTOP_BRAND_NAME, body: [t('profileHandover.ROUTINES_WAITING'), ...names].join('\n') }).show();
       return true;
     },
     onShowable: onMainConfirmationHostReady,

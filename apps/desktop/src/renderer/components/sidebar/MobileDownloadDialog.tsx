@@ -5,7 +5,7 @@ import { ChevronRight, Monitor, QrCode, Settings2, Smartphone, X } from 'lucide-
 import * as QRCode from 'qrcode';
 
 import { isMobilePlatform } from '@cindy/maker-shared/device-list';
-import cindyIconUrl from '@/../../resources/icon.png?url';
+import cindyIconUrl from '@/../../resources/cindy-service.png?url';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';

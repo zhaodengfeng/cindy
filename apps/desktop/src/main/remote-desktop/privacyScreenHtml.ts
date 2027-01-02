@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 import illustration from '../../renderer/assets/splash/illustration.webp?inline';
 import wordmark from '../../renderer/assets/splash/wordmark.png?inline';
 import type { AwayGuardAppearance } from '../../shared/awayGuard';
@@ -72,7 +73,7 @@ p{font-size:14px;line-height:1.8;color:#a3a3a3;margin:16px 0 0;text-wrap:balance
 @media(max-aspect-ratio:1/1){main{flex-direction:column;gap:16px;text-align:center}.hero{width:min(60vw,40vh)}.wordmark{margin:0 auto 20px}.copy{max-width:80vw}h1{font-size:20px}}
 </style></head><body><div class="dim"><div class="drift"><main>
 <img class="hero" src="${illustration}" alt="">
-<section class="copy"><img class="wordmark" src="${wordmark}" alt="Cindy">
+<section class="copy"><img class="wordmark" src="${wordmark}" alt="${DESKTOP_BRAND_NAME}">
 <h1>${escapeHtml(status)}</h1><p>${escapeHtml(hint)}</p></section>
 </main></div></div></body></html>`;
 }

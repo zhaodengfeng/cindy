@@ -19,7 +19,7 @@ it('keeps a single read-only view across settings visits and resets on native cl
   const close = vi.spyOn(child, 'close').mockImplementation(() => {});
   const first = renderHook(useLiveView);
   act(first.result.current.toggle);
-  expect(child.document.title).toBe('Cindy Live');
+  expect(child.document.title).toBe('CindyZ Live');
   expect(child.document.querySelector('iframe')?.getAttribute('sandbox')).toBe('allow-same-origin');
   first.unmount();
   const next = renderHook(useLiveView);

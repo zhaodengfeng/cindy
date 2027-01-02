@@ -1,4 +1,5 @@
 import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 import { matchesSearchText, normalizeSearchText } from '@cindy/maker-shared/search-text';
 
 import { atContextVisibleSessionIdsFromRendererUrl } from '../../shared/atContextRouteScope.js';
@@ -39,6 +40,7 @@ function executableStem(value: string): string {
 
 const CINDY_APP_STEMS = new Set([
   executableStem(BRAND_NAME),
+  executableStem(DESKTOP_BRAND_NAME),
   'cindy',
   'cindydev',
   'cindyglobal',
@@ -51,7 +53,9 @@ function isCindyWindow(appName: string, title: string): boolean {
   if (CINDY_APP_STEMS.has(appStem)) return true;
   if (appStem !== 'electron') return false;
   const normalizedTitle = title.trim().toLowerCase();
-  return normalizedTitle === BRAND_NAME.toLowerCase() || normalizedTitle === 'cindydev';
+  return normalizedTitle === BRAND_NAME.toLowerCase()
+    || normalizedTitle === DESKTOP_BRAND_NAME.toLowerCase()
+    || normalizedTitle === 'cindydev';
 }
 
 function searchable(values: string[], query: string): boolean {

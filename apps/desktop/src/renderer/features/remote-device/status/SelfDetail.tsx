@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../../../shared/desktopBrand';
 import { ChevronRight, Eye, Monitor, Activity, Image, Pencil, Smartphone } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -166,7 +167,7 @@ function SelfVersionLine() {
   const { t } = useTranslation();
   const { self, update, actions: go } = useStatus();
   const { plan } = update;
-  const label = `Cindy ${self.version ?? ''}`.trim();
+  const label = `${DESKTOP_BRAND_NAME} ${self.version ?? ''}`.trim();
   const { state, to, downloaded, idleInstall } = plan.self;
   const say = (key: string, values?: Record<string, unknown>) => t(`statusDevices.version.${key}`, values);
   const install = (text: string) => (

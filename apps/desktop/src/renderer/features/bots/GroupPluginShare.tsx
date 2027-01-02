@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../../shared/desktopBrand';
 import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronRight, Puzzle, X } from 'lucide-react';
@@ -240,7 +241,7 @@ function PluginCard({ plugin, onOpen }: {
         </span>
       </span>
       <span className="flex min-h-9 w-full items-center gap-1 border-t border-[var(--border-default)] px-3 text-12 text-[var(--text-secondary)]">
-        Cindy · {t(onOpen ? 'bots.groupChat.composer.organizationPlugins' : 'settings.tabs.ghosts')}
+        {DESKTOP_BRAND_NAME} · {t(onOpen ? 'bots.groupChat.composer.organizationPlugins' : 'settings.tabs.ghosts')}
         <span className="ml-auto text-[var(--text-primary)]">{t('bots.groupChat.composer.pluginDetails')}</span><ChevronRight size={14} aria-hidden />
       </span>
     </button>

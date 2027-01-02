@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../shared/desktopBrand';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronRight, MonitorSmartphone, Pin, PinOff, RefreshCw, Settings } from 'lucide-react';
 import wordmarkLight from '../../native/menubar/wordmark-light.png';
@@ -240,7 +241,7 @@ function Card({ view, now, hidden, pinned }: { pinned?: boolean; view: MenubarVi
   ].join('\n');
   return <div className="panel" data-visible={!hidden} style={style}>
     <header ref={header} data-pinned={pinned}>
-      {currentPage === 'main' ? <><picture><source media="(prefers-color-scheme: dark)" srcSet={wordmarkDark}/><img className="wordmark" src={wordmarkLight} alt="Cindy"/></picture>
+      {currentPage === 'main' ? <><picture><source media="(prefers-color-scheme: dark)" srcSet={wordmarkDark}/><img className="wordmark" src={wordmarkLight} alt={DESKTOP_BRAND_NAME}/></picture>
         <small>{relative(view, view.updatedAtMs, now, true)}</small>
         {devices.length > 0 && <button className="devices-button" aria-label={s.devicesTitle} aria-description={devicesSummary} title={devicesSummary}
           data-controlled={controllers.length > 0} onClick={() => go('devices')}><MonitorSmartphone size={16} aria-hidden="true"/>{othersOnline > 0 && <span>{othersOnline}</span>}</button>}
@@ -292,5 +293,5 @@ export function QuotaTray() {
     const timer = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(timer);
   }, [!!view]);
-  return view ? <Card key={generation} view={view} now={now} hidden={hidden} pinned={pinned}/> : <header aria-busy="true"><strong>CINDY.</strong><progress/></header>;
+  return view ? <Card key={generation} view={view} now={now} hidden={hidden} pinned={pinned}/> : <header aria-busy="true"><strong>{DESKTOP_BRAND_NAME}</strong><progress/></header>;
 }

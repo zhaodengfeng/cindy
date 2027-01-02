@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../../shared/desktopBrand';
 import type { Theme } from '../types';
 import cindyLogoLight from '../../assets/cindy-logo-light.png';
 import { CINDY_ACRYLIC_WINDOW_BACKING } from '../../../shared/windowBackdrop';
@@ -185,7 +186,7 @@ const GENERATED_OVERRIDES = {
 
 export const cindyLight: Theme = {
   id: 'cindy-light',
-  name: 'CINDY Light',
+  name: DESKTOP_BRAND_NAME + ' Light',
   type: 'light',
   colors: {
     ...GENERATED_OVERRIDES,

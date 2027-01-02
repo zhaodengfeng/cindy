@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../../../shared/desktopBrand';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import {
   ArrowUpRight,
@@ -158,7 +159,7 @@ export function CompanionVoiceToolbar(props: Props) {
   }, [callOpen]);
   const isOrdinarySession = props.bot.kind === 'session' || !props.bot.id;
   const assistantLabel = isOrdinarySession
-    ? 'Cindy'
+    ? DESKTOP_BRAND_NAME
     : props.bot.name || t('bots.voiceMode.companion');
   const reconnecting = !props.blocked && Boolean(state.reconnecting);
   const disconnected =
@@ -339,7 +340,7 @@ export function CompanionVoiceToolbar(props: Props) {
             unsent={state.unsent}
             questionDraft={state.questionDraft}
             transcript={state.transcript}
-            assistantLabel={isOrdinarySession ? 'Cindy' : props.bot.name || undefined}
+            assistantLabel={isOrdinarySession ? DESKTOP_BRAND_NAME : props.bot.name || undefined}
             onOpenTask={
               props.onOpenTask
                 ? (clientId) => {

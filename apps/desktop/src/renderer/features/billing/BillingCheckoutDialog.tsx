@@ -5,7 +5,7 @@ import * as QRCode from 'qrcode';
 import { Check, CircleAlert, ExternalLink, LoaderCircle, RotateCcw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import cindyIconUrl from '@/../../resources/icon.png?url';
+import cindyIconUrl from '@/../../resources/cindy-service.png?url';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { billingApi } from './api';

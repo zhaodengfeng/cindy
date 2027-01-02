@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../../../shared/desktopBrand';
 import { displayName, displayRows } from './recapStory';
 import { drawPrint } from '@/assets/recapPrint';
 import { buildStoryChart, drawStory, storyScarf } from '@/assets/recapStoryArt';
@@ -116,7 +117,7 @@ export async function createRecapMovie(
     const logo = logos[dark ? 1 : 0];
     const logoWidth = narrow ? 68 : 86;
     if (logo.naturalWidth) c.drawImage(logo, left, narrow ? 24 : 34, logoWidth, logoWidth * 0.342);
-    else label('Cindy', left, 48, 24, 750, colors('type'), 95);
+    else label(DESKTOP_BRAND_NAME, left, 48, 24, 750, colors('type'), 95);
     const enter = page === 0 ? 1 : ease(p / 0.14);
     const exit = scene.stats ? 0 : ease((p - 0.88) / 0.12);
     c.save();

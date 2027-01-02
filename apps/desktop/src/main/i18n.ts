@@ -20,13 +20,14 @@ import {
   type ForwardedRequestCopyTable,
 } from '../shared/forwardedRequest.js';
 
+import { withDesktopBrandLabels } from '../shared/desktopBrand.js';
 import { withCloudStringsForLocale } from './cloudStrings.js';
 import enCommon from '../renderer/i18n/locales/en/common.json';
 import crossLocaleStrings from '../renderer/i18n/crossLocaleStrings.generated.json';
 
 type LocaleBundle = Record<string, unknown>;
 
-const enBundle: LocaleBundle = withCloudStringsForLocale('en', enCommon as LocaleBundle);
+const enBundle: LocaleBundle = withDesktopBrandLabels(withCloudStringsForLocale('en', enCommon as LocaleBundle));
 const loadedBundles = new Map<SupportedLocale, LocaleBundle>([['en', enBundle]]);
 
 function resolveCurrentDir(): string {
@@ -48,7 +49,7 @@ function loadLocaleBundleFromDisk(locale: SupportedLocale): LocaleBundle {
         : fs.readFileSync(candidate, 'utf8');
       const parsed = JSON.parse(raw) as LocaleBundle;
       if (parsed && typeof parsed === 'object') {
-        return withCloudStringsForLocale(locale, parsed);
+        return withDesktopBrandLabels(withCloudStringsForLocale(locale, parsed));
       }
     } catch {
     }

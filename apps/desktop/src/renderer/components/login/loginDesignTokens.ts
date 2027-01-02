@@ -1,4 +1,4 @@
-export const LOGIN_BRAND_NAME = 'CindyZ';
+export { DESKTOP_BRAND_NAME as LOGIN_BRAND_NAME } from '../../../shared/desktopBrand';
 
 export const STAGE = { width: 1819, height: 2098 } as const;
 

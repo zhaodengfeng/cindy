@@ -12,6 +12,7 @@ import { PassThrough } from 'node:stream';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { DESKTOP_BRAND_NAME } from '../../../shared/desktopBrand.js';
 import { createHostPlatformRpc } from '@cindy/maker-shared/host-platform-rpc';
 import { decodeComputerRpcError, encodeComputerRpcError } from '../computer-contract.js';
 import { COMPUTER_TOOLS, createComputerMcpServer } from '@cindy/mcps/computer';
@@ -1499,7 +1500,7 @@ describe('computer mcp integration', () => {
     ]);
     expect(mcpCallToolMock.mock.calls[0]?.[0]?.arguments).toMatchObject({
       cursor_color: '#DF0C27',
-      cursor_label: BRAND_NAME,
+      cursor_label: DESKTOP_BRAND_NAME,
     });
     expect(mcpCallToolMock.mock.calls[1]?.[0]?.arguments).toMatchObject({
       gradient_colors: ['#DF0C27', '#A61629'],

@@ -10,6 +10,8 @@ import {
   type FirstRunGuideContext,
 } from '../../../src/renderer/features/first-run-guide/firstRunGuideStore';
 
+Object.defineProperty(window, 'WebGL2RenderingContext', { configurable: true, value: undefined });
+
 const data = ctx.data as {
   surface?: 'settings';
   context?: FirstRunGuideContext;

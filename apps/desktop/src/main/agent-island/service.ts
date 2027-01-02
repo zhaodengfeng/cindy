@@ -22,7 +22,7 @@ import {
   type InteractionRequest,
 } from '@cindy/maker-core';
 import type { SchedulerEvent } from '@cindy/maker-scheduler';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 import {
   isSessionRightStatusWaitingOrError,
   resolveSessionRightStatus,
@@ -349,7 +349,7 @@ export function initAgentIslandService(deps: AgentIslandServiceDeps): AgentIslan
   if (existing) return existing;
   const supportsNativeIsland = isAgentIslandSupportedPlatform(process.platform, getOsRelease());
   const liveActivity = deps.liveActivity
-    ?? (supportsNativeIsland && process.platform === 'darwin' ? new AgentIslandLiveActivity({ appName: BRAND_NAME }) : null);
+    ?? (supportsNativeIsland && process.platform === 'darwin' ? new AgentIslandLiveActivity({ appName: DESKTOP_BRAND_NAME }) : null);
   const service = new AgentIslandService({
     ...deps,
     nativeHost: deps.nativeHost ?? (supportsNativeIsland ? undefined : HEADLESS_AGENT_ISLAND_NATIVE_HOST),
@@ -4307,7 +4307,7 @@ function collapseManualExpandedStateForInactiveDisplay(displayState: AgentIsland
 
 function buildAgentIslandStrings(): AgentIslandStrings {
   return {
-    appName: BRAND_NAME,
+    appName: DESKTOP_BRAND_NAME,
     markRead: t('agentIsland.native.markRead'),
     archive: t('agentIsland.native.archive'),
     newConversationTitle: t('agentIsland.native.newConversationTitle'),

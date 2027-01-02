@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { app, BrowserWindow } from 'electron';
 
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 import type { AgentIslandCompanionSnapshot, AgentIslandPillSnapshot } from '../../shared/agentIsland.js';
 import { createLogger } from '../logger.js';
 import { stringifyWellFormedJson } from '../utils/nativeJson.js';
@@ -207,7 +208,7 @@ export class AgentIslandLiveActivity {
       darwinRelease: os.release(),
       load: defaultLoad,
       now: Date.now,
-      appName: 'Cindy',
+      appName: DESKTOP_BRAND_NAME,
       hasVisibleWindow: () => BrowserWindow.getAllWindows().some((window) => window.isVisible() && !window.isMinimized()),
       ...deps,
     };

@@ -56,7 +56,7 @@ public func cindyAgentActivityApply(_ input: UnsafePointer<CChar>) -> UnsafeMuta
     ControllerState.activity = nil
     do {
       ControllerState.activity = try Activity.request(
-        attributes: CindyAgentActivityAttributes(appName: command.appName ?? "Cindy"),
+        attributes: CindyAgentActivityAttributes(appName: command.appName ?? "CindyZ"),
         content: content
       )
       return reply(["ok": true, "result": "started"])

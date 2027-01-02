@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../shared/desktopBrand.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getInstanceConfig } from './instance-runtime/config.js';
@@ -404,7 +405,7 @@ export async function promptRetryDialog(
     });
     const clicked = dialog.showMessageBoxSync({
       type: 'warning',
-      title: 'Cindy',
+      title: DESKTOP_BRAND_NAME,
       message: content.message,
       detail: content.detail,
       buttons: content.buttons,

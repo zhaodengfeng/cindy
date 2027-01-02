@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../shared/desktopBrand.js';
 import { app, ipcMain, nativeImage, Notification, type BrowserWindow } from 'electron';
 import type { FeishuIM } from '@cindy/im';
 import * as path from 'node:path';
@@ -88,7 +89,7 @@ const devNotificationIcon = !app.isPackaged
     })()
   : undefined;
 
-const CLIENT_NOTIFICATION_NAME = 'Cindy';
+const CLIENT_NOTIFICATION_NAME = DESKTOP_BRAND_NAME;
 
 interface ShowSessionEventPayload {
   sessionId: string;
@@ -846,7 +847,7 @@ function showDesktopToast(
   }
 
   const avatar = avatarJpeg ? nativeImage.createFromBuffer(Buffer.from(avatarJpeg, 'base64')) : undefined;
-  const title = teammate && safeTitle.trim().toLowerCase() === 'cindy'
+  const title = teammate && ['cindy', CLIENT_NOTIFICATION_NAME.toLowerCase()].includes(safeTitle.trim().toLowerCase())
     ? CLIENT_NOTIFICATION_NAME : `${CLIENT_NOTIFICATION_NAME} · ${safeTitle}`;
   const silent = !keepSystemSound && shouldSilenceTaskNotification(kind);
   const icon = avatar && !avatar.isEmpty() ? avatar : devNotificationIcon;

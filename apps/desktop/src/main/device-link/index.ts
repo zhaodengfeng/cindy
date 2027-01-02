@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 import { logicalPoolShare, receivedHostPeer } from './agentNetPoolTarget.js';
 import { observeSleepDecision } from '../sleepAware.js';
 import { trackedNotification } from './notificationDismissal.js';
@@ -3293,7 +3294,7 @@ export async function revokeFromRemoteDesktop(peer: string) {
 async function presentMemberConfirmation(operation: Promise<void | string>) {
   if (await operation) {
     const message = t('settings.remoteControl.toast.databasePending');
-    dialog.showErrorBox('Cindy', message);
+    dialog.showErrorBox(DESKTOP_BRAND_NAME, message);
     throw new Error(message);
   }
 }

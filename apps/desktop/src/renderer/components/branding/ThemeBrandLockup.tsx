@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { DESKTOP_BRAND_NAME } from '../../../shared/desktopBrand';
 
 import headImageDark from '@/assets/head-image-dark.png';
 import headImageLight from '@/assets/head-image-light.png';
@@ -118,14 +118,14 @@ export function ThemeBrandLockup({ theme, className, testId }: ThemeBrandLockupP
         className="relative h-[37.5px] w-[110px] shrink-0 overflow-hidden"
       >
         {signature ? (
-          <ThemeSignature signature={signature} label={BRAND_NAME} className="absolute inset-0 h-full w-full" />
+          <ThemeSignature signature={signature} label={DESKTOP_BRAND_NAME} className="absolute inset-0 h-full w-full" />
         ) : (
           <CroppedAssetImage
             asset={logo}
             boxWidth={BRAND_LOGO_WIDTH}
             boxHeight={BRAND_LOGO_HEIGHT}
             fit="contain"
-            alt={BRAND_NAME}
+            alt={DESKTOP_BRAND_NAME}
             onError={() => setLogoFailed(true)}
           />
         )}

@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../../shared/desktopBrand';
 import { useSessionMessageNavigation } from './hooks/useSessionMessageNavigation';
 import { SessionHistorySearch } from './SessionHistorySearch';
 import { isAcpInlineMediaLimit } from '../../../shared/inputError';
@@ -5862,7 +5863,7 @@ function CCAgentSessionContent({
     enabled: !voiceTargetDeviceId && voiceModeAvailable && Boolean(botChatIdentity || session?.status === 'active'),
     voiceModeOpen: voiceCall.open,
   });
-  const sessionVoiceTargetName = session?.title?.trim() || 'Cindy';
+  const sessionVoiceTargetName = session?.title?.trim() || DESKTOP_BRAND_NAME;
   const sessionVoiceProjectName =
     !botChatIdentity && session?.workspaceKind !== 'dialogue'
       ? (session?.projectDir || session?.workingDir || '').split(/[\\/]/).filter(Boolean).pop()

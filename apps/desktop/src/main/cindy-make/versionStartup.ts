@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { isHostProfileAdopted } from '@cindy/maker-core/handover-gate';
 import { resolveClientEndpointsStrict } from '@cindy/maker-shared/client-endpoints';
 import { CINDY_MAKE_ENABLED } from '@cindy/maker-shared/cindy-make-feature';
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 import { CURRENT_CINDY_REGION } from '../../shared/brandRegion.js';
 import { resolveBusinessUserDataDir } from '../attachedClientDataCore.js';
 import { desktopRuntimeKind } from '../hostDelegationEnv.js';
@@ -670,7 +671,7 @@ async function runVersionHelper(item: VersionLaunchRequest): Promise<void> {
       item.state = 'failed';
       writeVersionJson(file, item);
       await selectVersion(item.profile.userData, 'original');
-      dialog.showErrorBox('Cindy', t('cindyMake.versions.errors.recovery'));
+      dialog.showErrorBox(DESKTOP_BRAND_NAME, t('cindyMake.versions.errors.recovery'));
     }
   }
 }

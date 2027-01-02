@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../../../shared/desktopBrand';
 import { GithubAppCard } from '@/features/cc-agent/GithubAppCard';
 import { schedulePrTriggers, isGithubPrTriggerUrl } from '@cindy/maker-scheduler/pr-trigger';
 import { showsExpiredScheduleRetention } from '@cindy/maker-shared/schedule-model';
@@ -543,7 +544,7 @@ export function RunHistoryPane({
               <p className="truncate text-xs text-[var(--text-secondary)]">
                 {t('scheduler.groupDeliveryBadge', {
                   name: localGroupPreview.name,
-                  sender: localGroupPreview.senderName || 'Cindy',
+                  sender: localGroupPreview.senderName || DESKTOP_BRAND_NAME,
                 })}
               </p>
             )}

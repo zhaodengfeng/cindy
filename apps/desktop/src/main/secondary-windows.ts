@@ -3,7 +3,7 @@ import { setWindowsWindowDarkMode } from './windowsWindowDarkMode';
 
 import { BrowserWindow, app, ipcMain, nativeTheme, screen, type Rectangle } from 'electron';
 import path from 'node:path';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { DESKTOP_BRAND_NAME } from '../shared/desktopBrand.js';
 
 import { HOST_CLIENT_MODE_ARGUMENT } from '../shared/windowSlashCommands.js';
 import { MCP_APP_RETENTION_V2_ARGUMENT } from '../shared/mcpAppRetentionFlag.js';
@@ -217,7 +217,7 @@ function createSecondaryBrowserWindow(
     ...bounds,
     minWidth: NARROW_CHAT_WINDOW_MIN_WIDTH,
     minHeight: SECONDARY_WINDOW_MIN_HEIGHT,
-    title: BRAND_NAME,
+    title: DESKTOP_BRAND_NAME,
     icon: app.isPackaged
       ? path.join(process.resourcesPath, 'icon.png')
       : path.join(__dirname, '../../resources/icon.png'),

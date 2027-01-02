@@ -233,7 +233,7 @@ import os from 'node:os';
 import { pipeline } from 'node:stream/promises';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import windowStateKeeper from 'electron-window-state';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { DESKTOP_BRAND_NAME } from '../shared/desktopBrand.js';
 import { assertCindyMakeEnabled } from './cindy-make/featureGate.js';
 import {
   shouldRequestSingleInstanceLock,
@@ -5371,10 +5371,10 @@ function installApplicationMenu(
 
   const template: Electron.MenuItemConstructorOptions[] = [
     {
-      label: BRAND_NAME,
+      label: DESKTOP_BRAND_NAME,
       submenu: [
         {
-          label: labels.about.replace('{{appName}}', BRAND_NAME),
+          label: labels.about.replace('{{appName}}', DESKTOP_BRAND_NAME),
           click: () => dispatchApplicationMenuCommand(mainWindow, 'open-about'),
         },
         { type: 'separator' },
@@ -5393,7 +5393,7 @@ function installApplicationMenu(
         { type: 'separator' },
         {
           role: 'hide',
-          label: labels.hide.replace('{{appName}}', BRAND_NAME),
+          label: labels.hide.replace('{{appName}}', DESKTOP_BRAND_NAME),
           registerAccelerator: registerMenuAccelerators,
         },
         { role: 'hideOthers', registerAccelerator: registerMenuAccelerators },
@@ -5401,7 +5401,7 @@ function installApplicationMenu(
         { type: 'separator' },
         {
           role: 'quit',
-          label: labels.quit.replace('{{appName}}', BRAND_NAME),
+          label: labels.quit.replace('{{appName}}', DESKTOP_BRAND_NAME),
           registerAccelerator: registerMenuAccelerators,
         },
       ],
@@ -5884,7 +5884,7 @@ const linuxTray = createLinuxTrayController<Menu>({
     return new Tray(icon);
   },
   buildMenu: buildDesktopTrayMenu,
-  tooltip: BRAND_NAME,
+  tooltip: DESKTOP_BRAND_NAME,
   showWindow: () => focusMainWindow(),
   hasTrayHost: () => linuxSessionHasXEmbedTrayFallback() || isLinuxStatusNotifierTrayAllowed(),
   onClick: () => {
@@ -5910,7 +5910,7 @@ function ensureWindowsTray(): boolean {
     const icon = nativeImage.createFromPath(iconPath);
     if (icon.isEmpty()) throw new Error(`tray icon is empty: ${iconPath}`);
     tray = new Tray(icon.resize({ width: 16, height: 16 }));
-    tray.setToolTip(BRAND_NAME);
+    tray.setToolTip(DESKTOP_BRAND_NAME);
     const quotaTray = tray;
     tray.on('mouse-enter', (_event, position) => windowsQuotaPanel?.hover(quotaTray.getBounds(), position));
     tray.on('mouse-leave', () => windowsQuotaPanel?.leaveTray());
@@ -6615,7 +6615,7 @@ const createWindow = (initialRoute?: '/cc-agent') => {
         }),
     minWidth: minimumSize.width,
     minHeight: minimumSize.height,
-    title: BRAND_NAME,
+    title: DESKTOP_BRAND_NAME,
     icon: app.isPackaged
       ? path.join(process.resourcesPath, 'icon.png')
       : path.join(__dirname, '../../resources/icon.png'),

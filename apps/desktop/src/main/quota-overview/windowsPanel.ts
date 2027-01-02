@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 import { app, ipcMain, screen, type BrowserWindow, type IpcMainEvent, type Rectangle } from 'electron';
 import { TRAY_EVENT, TRAY_VIEW } from '../../shared/quotaTray.js';
 import type { MenubarView } from '../../shared/menubarQuota.js';
@@ -50,7 +51,7 @@ export class WindowsQuotaPanel {
   private readonly controller = new ResourceUsageWindowController({
     createWindow: () => this.createWindow(),
     isOpenSender: sender => sender === this.owner()?.webContents,
-    resolveNativeTitle: () => 'Cindy',
+    resolveNativeTitle: () => DESKTOP_BRAND_NAME,
     prewarmWork: false,
     onOpenWindowInvalidated: win => {
       if (this.window === win) {
@@ -285,7 +286,7 @@ export class WindowsQuotaPanel {
 
   private createWindow(): BrowserWindow {
     const win = createResourceUsageWindow(undefined, {
-      title: 'Cindy', preload: 'quotaTrayPreload.js', query: 'quotaTray', hash: '/quota-tray',
+      title: DESKTOP_BRAND_NAME, preload: 'quotaTrayPreload.js', query: 'quotaTray', hash: '/quota-tray',
       width: 360, height: 516, minWidth: 1, minHeight: 1, transparent: true, register: () => {},
     });
     trackIsolatedRenderer(win.webContents, 'Windows quota panel');

@@ -1,4 +1,5 @@
 import type { Dialog } from 'electron';
+import { DESKTOP_BRAND_NAME } from '../shared/desktopBrand.js';
 import type { WindowDataFailureChoice } from './attachedWindowDataCopyCore.js';
 
 export async function promptAttachedWindowDataCopyFailure(
@@ -7,7 +8,7 @@ export async function promptAttachedWindowDataCopyFailure(
 ): Promise<WindowDataFailureChoice> {
   const { response } = await dialog.showMessageBox({
     type: 'warning',
-    title: 'Cindy',
+    title: DESKTOP_BRAND_NAME,
     message: t('profileHandover.WINDOW_DATA_COPY_FAILED'),
     buttons: [
       t('profileHandover.WINDOW_DATA_COPY_RETRY'),

@@ -7,6 +7,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import type { Stream } from 'node:stream';
 import { hasProxyEnvConfig, parseOutboundProxyUrl } from '@cindy/anthropic-compat-proxy';
 import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 import type { ComputerToolErrorCode } from '@cindy/maker-shared/tool-result-compaction';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -351,7 +352,7 @@ const CINDY_CURSOR_STYLE = {
 const CINDY_CURSOR_MOTION = {
   cursor_icon: 'arrow',
   cursor_color: '#DF0C27',
-  cursor_label: BRAND_NAME,
+  cursor_label: DESKTOP_BRAND_NAME,
   cursor_size: 30,
   cursor_opacity: 0.96,
 } as const;

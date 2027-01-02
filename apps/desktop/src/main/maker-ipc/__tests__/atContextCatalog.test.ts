@@ -91,6 +91,8 @@ describe('at context catalog', () => {
       windows: [
         { window_id: 1, pid: 11, app_name: 'Cindy.exe', title: 'Cindy' },
         { window_id: 2, pid: 12, app_name: 'electron.exe', title: 'CindyDev' },
+        { window_id: 6, pid: 16, app_name: 'CindyZ.app', title: 'Task' },
+        { window_id: 7, pid: 17, app_name: 'Electron', title: 'CindyZ' },
         { window_id: 3, pid: 13, app_name: 'chrome.exe', title: 'Minimized', is_minimized: true },
         { window_id: 4, pid: 14, app_name: 'Code.exe', title: 'Off screen', is_on_screen: false },
         { window_id: 5, pid: 15, app_name: 'WindowsTerminal.exe', title: 'PowerShell' },

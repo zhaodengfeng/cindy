@@ -1,7 +1,7 @@
 import { BrowserWindow, app, nativeTheme } from 'electron';
 import path from 'node:path';
 import windowStateKeeper from 'electron-window-state';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand.js';
 
 import { createLogger } from '../logger.js';
 import { getBuildClientEndpoint } from '../clientEndpointsService.js';
@@ -65,7 +65,7 @@ export function createSidebarHostWindow(options: SidebarHostWindowOptions): Brow
     height: windowState.height,
     minWidth: options.minWidth,
     minHeight: options.minHeight,
-    title: BRAND_NAME,
+    title: DESKTOP_BRAND_NAME,
     icon: app.isPackaged
       ? path.join(process.resourcesPath, 'icon.png')
       : path.join(__dirname, '../../resources/icon.png'),

@@ -15,12 +15,29 @@ async function next(page, ui, key = 'firstRunGuide.next') {
   await page.getByRole('button', { name: await ui.t(key), exact: true }).click();
 }
 
+async function welcome(page, ui) {
+  await page.getByText(await ui.t('firstRunGuide.cindy3d.pages.welcome.title'), { exact: true }).first().waitFor();
+  const wordmark = page.getByRole('img', { name: 'CindyZ', exact: true });
+  await wordmark.evaluate(image => image.decode());
+  const theme = page.locator('#theme');
+  const wantsDark = ui.theme === 'dark';
+  if ((await theme.getAttribute('aria-pressed') === 'true') !== wantsDark) {
+    await theme.click();
+    await wordmark.evaluate(image => image.decode());
+  }
+}
+
+async function completeIntro(page, ui) {
+  for (let index = 0; index < 3; index++) await next(page, ui, 'firstRunGuide.cindy3d.next');
+  await next(page, ui, 'firstRunGuide.cindy3d.start');
+}
+
 export default {
   name: 'first-run-guide',
   entry: './first-run-guide-fixture.tsx',
   viewport: { width: 1040, height: 760 },
   real: 'FirstRunGuide (step selection, the cover and every step page, the parked bar), useProviderOnboarding rows inside the model step, FirstRunGuideSection, translations and themes',
-  notCovered: 'Main-side once-only decision and reading other computers (unit-tested in src/main/setup-migration), the sign-in trigger and its wait for earlier-version data (SetupMigrationHost test), the Migration Assistant, provider wizard, task import page and teammate import form that the steps hand off to, real provider/session data and a real first sign-in',
+  notCovered: 'The intro uses its static artwork fallback, without WebGL or the 3D model. Main-side once-only decision and reading other computers (unit-tested in src/main/setup-migration), the sign-in trigger and its wait for earlier-version data (SetupMigrationHost test), the Migration Assistant, provider wizard, task import page and teammate import form that the steps hand off to, real provider/session data and a real first sign-in',
   stubs: {
     'src/renderer/contexts/AuthContext': "export const useAuth = () => ({ mode: 'cloud', dataOwnerId: 'fixture', isAuthenticated: true, isInitializing: false, user: { membershipKind: 'personal' }, exitLocalMode: async () => {} });",
     'src/renderer/components/settings/useProviderSubscriptionCard': "export const useProviderSubscriptionCard = (provider) => (provider?.connected ? { identity: 'alex@example.com', planLabel: 'Pro', windows: [] } : null);",
@@ -91,7 +108,7 @@ export default {
     if (ui.case === 'settings') {
       assert.equal(await page.getByRole('dialog').count(), 0);
       await page.getByRole('button', { name: await ui.t('firstRunGuide.settings.open'), exact: true }).click();
-      await page.getByText(await ui.t('firstRunGuide.intro.lead'), { exact: true }).waitFor();
+      await welcome(page, ui);
       return;
     }
     if (ui.case === 'parked') {
@@ -101,13 +118,15 @@ export default {
       return;
     }
     if (ui.case === 'models-connected') {
-      await next(page, ui, 'firstRunGuide.intro.start');
+      await welcome(page, ui);
+      await completeIntro(page, ui);
       await next(page, ui, 'firstRunGuide.skip');
       await page.getByText('alex@example.com · Pro', { exact: true }).waitFor();
       return;
     }
     if (ui.case === 'models-paid') {
-      await next(page, ui, 'firstRunGuide.intro.start');
+      await welcome(page, ui);
+      await completeIntro(page, ui);
       await next(page, ui, 'firstRunGuide.skip');
       await page.getByText(await ui.t('billing.balance.title'), { exact: false }).first().waitFor();
       assert.equal(await page.getByText(await ui.t('firstRunGuide.models.cindy.freeBalance'), { exact: true }).count(), 0);
@@ -116,22 +135,22 @@ export default {
     if (ui.case === 'migration') {
       await page.getByText(await ui.t('firstRunGuide.migration.title'), { exact: true }).waitFor();
       await page.getByRole('button', { name: await ui.t('firstRunGuide.migration.startFrom', { name: 'MacBook Pro' }), exact: true }).waitFor();
-      assert.equal(await page.getByText(await ui.t('firstRunGuide.intro.lead'), { exact: true }).count(), 0);
+      assert.equal(await page.getByText(await ui.t('firstRunGuide.cindy3d.pages.welcome.title'), { exact: true }).count(), 0);
       return;
     }
     if (ui.case === 'migration-offline') {
       await page.getByText(await ui.t('firstRunGuide.migration.title'), { exact: true }).waitFor();
       await page.getByRole('button', { name: await ui.t('firstRunGuide.migration.recheck'), exact: true }).waitFor();
-      assert.equal(await page.getByText(await ui.t('firstRunGuide.intro.lead'), { exact: true }).count(), 0);
+      assert.equal(await page.getByText(await ui.t('firstRunGuide.cindy3d.pages.welcome.title'), { exact: true }).count(), 0);
       return;
     }
     if (ui.case === 'legacy') {
       await page.getByText(await ui.t('firstRunGuide.legacy.title'), { exact: true }).waitFor();
       return;
     }
-    await page.getByText(await ui.t('firstRunGuide.intro.lead'), { exact: true }).waitFor();
+    await welcome(page, ui);
     if (ui.case === 'default') return;
-    const start = () => next(page, ui, 'firstRunGuide.intro.start');
+    const start = () => completeIntro(page, ui);
     const modelsTitle = page.getByText(await ui.t('firstRunGuide.models.title'), { exact: true });
     if (ui.case === 'walkthrough') {
       await ui.capture('1-intro');

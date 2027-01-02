@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { DESKTOP_BRAND_NAME } from '../../shared/desktopBrand';
 import { projectLiveView } from './liveProjection';
 import { isSecondaryWindow } from './secondaryWindow';
 import { isSidebarWindow } from './sidebarWindow';
@@ -31,7 +32,7 @@ function toggle() {
   try {
     const page = child.document;
     const frame = page.createElement('iframe');
-    frame.title = 'Cindy Live';
+    frame.title = `${DESKTOP_BRAND_NAME} Live`;
     frame.setAttribute('sandbox', 'allow-same-origin');
     frame.style.cssText = 'display:block;width:100vw;height:100vh;border:0;pointer-events:none';
     page.body.style.cssText = 'margin:0;overflow:hidden;-webkit-app-region:drag';
@@ -50,7 +51,7 @@ function toggle() {
         stop();
       },
     };
-    page.title = 'Cindy Live';
+    page.title = `${DESKTOP_BRAND_NAME} Live`;
     notify();
   } catch (error) {
     if (active) closeLiveView();

@@ -1362,10 +1362,10 @@ struct AgentIslandStrings: Codable, Equatable {
   var markRead: String? = nil
   var archive: String? = nil
 
-  var displayAppName: String { appName ?? "Cindy" }
+  var displayAppName: String { appName ?? "CindyZ" }
 
   static let fallback = AgentIslandStrings(
-    appName: "Cindy",
+    appName: "CindyZ",
     newConversationTitle: "New Session",
     newConversationHint: "Start a new session",
     muteSound: "Mute Agent Notch",

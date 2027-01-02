@@ -12,7 +12,7 @@ import { isRestoredQuestionAlreadyAnswered } from '@cindy/maker-shared/interacti
 import type { BrowserWindow } from 'electron';
 import { SESSION_ACTIVITY_CHANNEL } from '@cindy/device-link';
 import type { AgentEvent, InteractionRequest } from '@cindy/maker-core';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { DESKTOP_BRAND_NAME } from '../../../shared/desktopBrand.js';
 
 import { computeAgentIslandWindowBounds, type AgentIslandLayoutPreference } from '../geometry.js';
 import {
@@ -2957,7 +2957,7 @@ describe('AgentIslandService native publishing', () => {
       }));
     }
     expect(publish.mock.calls.at(-1)?.[0].strings).toMatchObject({
-      appName: BRAND_NAME,
+      appName: DESKTOP_BRAND_NAME,
       newMessage: 'New message',
       needsInput: 'Needs input',
       running: 'Running',

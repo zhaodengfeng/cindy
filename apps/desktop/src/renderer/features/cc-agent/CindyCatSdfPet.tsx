@@ -1,3 +1,4 @@
+import { DESKTOP_BRAND_NAME } from '../../../shared/desktopBrand';
 import { useEffect, useRef, useState } from 'react';
 
 import { useIsDarkMode } from '@/components/markdown/useIsDarkMode';
@@ -2072,7 +2073,7 @@ export function CindyCatSdfPet({
             : undefined
         }
         aria-hidden={!interactive || undefined}
-        aria-label={interactive ? 'Cindy' : undefined}
+        aria-label={interactive ? DESKTOP_BRAND_NAME : undefined}
         onClick={interactive ? (e) => e.stopPropagation() : undefined}
         className={cn(
           'block shrink-0 select-none',

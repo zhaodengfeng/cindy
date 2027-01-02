@@ -15,6 +15,7 @@ import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { exit, stderr } from 'node:process';
 import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
 import { refreshBrowserRuntimeConfigDir } from '@cindy/browser-control-runtime/config-dir';
+import { DESKTOP_BRAND_NAME } from '../shared/desktopBrand.js';
 import { CURRENT_CINDY_REGION } from '../shared/brandRegion.js';
 import { resolveRegionUserDataDirName } from './regionUserData.js';
 import { createLogger, initLogger } from './logger.js';
@@ -556,7 +557,7 @@ async function startDesktop(): Promise<void> {
       const { t } = createMainI18n(() => [Intl.DateTimeFormat().resolvedOptions().locale]);
       const message = recoveryMessage(error, t);
       stderr.write(`[cindy] ${message}\n`);
-      dialog.showErrorBox('Cindy', message);
+      dialog.showErrorBox(DESKTOP_BRAND_NAME, message);
       exit(1);
     }
   }

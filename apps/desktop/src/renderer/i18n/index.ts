@@ -2,6 +2,7 @@ import i18n, { type BackendModule, type ResourceKey } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { BRAND_NAME } from '@cindy/maker-shared/branding';
 
+import { withDesktopBrandLabels } from '../../shared/desktopBrand';
 import enCommon from './locales/en/common.json';
 import enAiRename from './locales/en/aiRename.json';
 import { withCloudLoader, withEnglishCloudStrings } from './cloudStrings';
@@ -94,9 +95,11 @@ function withLocaleOverrides(
   bundle: Record<string, unknown>,
 ): Record<string, unknown> {
   const devWriteBlocked = DEV_WRITE_BLOCKED[locale as SupportedLocale];
-  if (namespace !== 'common' || devWriteBlocked === undefined) return bundle;
+  if (namespace !== 'common') return bundle;
+  const localized = withDesktopBrandLabels(bundle);
+  if (devWriteBlocked === undefined) return localized;
   return {
-    ...bundle,
+    ...localized,
     chatgptAuthRecovery: {
       ...(bundle.chatgptAuthRecovery as Record<string, unknown> | undefined),
       devWriteBlocked,

@@ -9,23 +9,22 @@ import {
 import * as Dialog from '@radix-ui/react-dialog';
 import { WINDOW_DRAG_STYLE } from '@/components/layout/windowDrag';
 
+import { DESKTOP_BRAND_NAME } from '../../../shared/desktopBrand';
+import wordmarkLight from './cindy-3d/assets/cindy-standard-white.png';
+import wordmarkDark from './cindy-3d/assets/cindy-standard-black.png';
+import lightPoster1 from './cindy-3d/assets/poster-1.png';
+import lightPoster2 from './cindy-3d/assets/poster-2.png';
+import lightPoster3 from './cindy-3d/assets/poster-3.png';
+import lightPoster4 from './cindy-3d/assets/poster-4.png';
+import darkPoster1 from './cindy-3d/assets/poster-1-dark.png';
+import darkPoster2 from './cindy-3d/assets/poster-2-dark.png';
+import darkPoster3 from './cindy-3d/assets/poster-3-dark.png';
+import darkPoster4 from './cindy-3d/assets/poster-4-dark.png';
 import type { Cindy3DStage } from './cindy-3d/stage.js';
 import './cindy-3d/Cindy3DOnboarding.css';
 
-const wordmarkLight = new URL('./cindy-3d/assets/cindy-standard-white.png', import.meta.url).href;
-const wordmarkDark = new URL('./cindy-3d/assets/cindy-standard-black.png', import.meta.url).href;
-const lightPosters = [
-  new URL('./cindy-3d/assets/poster-1.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-2.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-3.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-4.png', import.meta.url).href,
-];
-const darkPosters = [
-  new URL('./cindy-3d/assets/poster-1-dark.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-2-dark.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-3-dark.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-4-dark.png', import.meta.url).href,
-];
+const lightPosters = [lightPoster1, lightPoster2, lightPoster3, lightPoster4];
+const darkPosters = [darkPoster1, darkPoster2, darkPoster3, darkPoster4];
 
 export interface Cindy3DOnboardingPage {
   title: string;
@@ -426,7 +425,7 @@ export function Cindy3DOnboarding({ copy, onSkip, onComplete }: Cindy3DOnboardin
         <img
           id="wordmark"
           src={dark ? wordmarkLight : wordmarkDark}
-          alt="CINDY."
+          alt={DESKTOP_BRAND_NAME}
           draggable={false}
         />
         <button
